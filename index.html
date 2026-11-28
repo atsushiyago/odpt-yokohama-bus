@@ -3169,11 +3169,36 @@
       };
       const isInitialMobileViewport = window.innerWidth <= 768;
       const initialMapZoom = isInitialMobileViewport ? 15 : 13;
+      const isTouchViewport =
+        window.matchMedia('(pointer: coarse)').matches ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+        isInitialMobileViewport;
+      const markerTapTolerance = isTouchViewport ? 16 : 6;
+      const mapDragClickTolerance = isTouchViewport ? 12 : 4;
 
-      const map = L.map('map').setView(YOKOHAMA_CENTER, initialMapZoom);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-      }).addTo(map);
+      /**
+       * スマホでのタップ判定とヒット領域を広げた Leaflet マップを生成する。
+       */
+      function createInteractiveMap(elementId, center, zoom) {
+        const renderer = L.canvas({
+          padding: 0.5,
+          tolerance: markerTapTolerance,
+        });
+        const instance = L.map(elementId, {
+          renderer,
+          tapTolerance: 20,
+        }).setView(center, zoom);
+        if (instance.dragging && instance.dragging._draggable) {
+          instance.dragging._draggable.options.clickTolerance =
+            mapDragClickTolerance;
+        }
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+        }).addTo(instance);
+        return instance;
+      }
+
+      const map = createInteractiveMap('map', YOKOHAMA_CENTER, initialMapZoom);
 
       const bikeLayer = L.layerGroup().addTo(map);
       const busLayer = L.layerGroup().addTo(map);
@@ -4805,9 +4830,15 @@
             weight: 2.5,
             fillColor: '#2563eb',
             fillOpacity: 1,
-          })
-            .bindTooltip('現在地', { direction: 'top', offset: [0, -8] })
-            .addTo(userLocationLayer);
+            interactive: shouldBindHoverTooltip(),
+          });
+          if (shouldBindHoverTooltip()) {
+            userLocationDot.bindTooltip('現在地', {
+              direction: 'top',
+              offset: [0, -8],
+            });
+          }
+          userLocationDot.addTo(userLocationLayer);
         }
       }
 
@@ -4969,10 +5000,11 @@
 
       function ensureAnalysisMap() {
         if (analysisMap) return;
-        analysisMap = L.map('analysisMap').setView([35.4658, 139.6223], 12);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
-        }).addTo(analysisMap);
+        analysisMap = createInteractiveMap(
+          'analysisMap',
+          [35.4658, 139.6223],
+          12,
+        );
         analysisStopLayer = L.layerGroup().addTo(analysisMap);
       }
 
