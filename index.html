@@ -2415,116 +2415,20 @@
         hidden
       ></nav>
 
-    <!-- スマホ幅専用の上部コンパクトバー -->
-    <div class="mobile-top-bar" role="toolbar" aria-label="表示メニュー">
-      <button
-        id="mobileSettingsToggleBtn"
-        class="mobile-pill-btn"
-        type="button"
-        aria-controls="settingsPanel"
-        aria-expanded="false"
-      >
-        設定・凡例
-      </button>
-      <button
-        id="mobileInfoBtn"
-        class="mobile-pill-btn mobile-pill-btn-info"
-        type="button"
-        commandfor="specPopover"
-        command="toggle-popover"
-        aria-label="仕様・計算の説明を表示"
-        aria-expanded="false"
-      >
-        <span class="info-btn-icon" aria-hidden="true">i</span>
-        <span class="info-btn-text">仕様・計算</span>
-      </button>
-    </div>
-
-    <!-- 仕様・計算ポップオーバー（PC・スマホ共通） -->
-    <div
-      id="specPopover"
-      class="spec-popover"
-      popover="auto"
-      aria-labelledby="specPopoverTitle"
-    >
-      <div class="spec-popover-header">
-        <h2 id="specPopoverTitle" class="spec-popover-title">
-          表示仕様・計算のしくみ
-        </h2>
+      <!-- スマホ幅専用の上部コンパクトバー -->
+      <div class="mobile-top-bar" role="toolbar" aria-label="表示メニュー">
         <button
-          id="specCloseBtn"
-          class="spec-close-btn"
+          id="mobileSettingsToggleBtn"
+          class="mobile-pill-btn"
           type="button"
-          commandfor="specPopover"
-          command="hide-popover"
-          aria-label="仕様説明を閉じる"
+          aria-controls="settingsPanel"
+          aria-expanded="false"
         >
-          ×
+          設定・凡例
         </button>
-      </div>
-      <ul class="spec-list">
-        <li>
-          <strong>表示対象：</strong
-          >全バス停ではなく、基準時刻の前後（-5分〜+30分）に到着予定で、設定した遅延分数以上の便があるバス停のみを抽出して表示しています。
-        </li>
-        <li>
-          <strong>最大遅延・異常値除外：</strong
-          >当該バス停（標柱単位）に到着予定の該当便のうち、最大の遅延時間を「最大遅延」として表示しています（1便のみ該当する場合もその便の遅延時間）。
-          <span class="spec-subp"
-            >なお、車載器の便情報未更新等による極端な外れ値を防ぐため、90分を超える遅延データは除外しています。</span
-          >
-        </li>
-        <li>
-          <strong>回避可否の判定：</strong
-          >各遅延バス停から半径300m以内のシェアサイクルポート有無と貸出可能台数をもとに「回避可能」「空き0台（貸出不可）」「ポート空白」の3つに分類しています。
-        </li>
-        <li>
-          <strong>所要時間の比較計算：</strong
-          >現在時刻を起点に、バス側は「バス停での待ち時間＋目的地バス停までの乗車時間（到着予定時刻まで）」、自転車側は「出発ポートまでの徒歩＋自転車走行＋返却ポートから目的地バス停までの徒歩」の合計を比較しています。
-          <span class="spec-subp"
-            >移動時間は直線距離×1.25を徒歩80m/分・自転車250m/分（時速15km相当）で算出した目安です（信号待ち・坂道・貸出返却の手続き時間は含みません）。</span
-          >
-        </li>
-        <li>
-          <strong>事業者マッチングと共同ポート：</strong
-          >GBFSデータの仕様上、貸出ポートと返却ポートは同一事業者同士で判定しています（両社のGBFSに登録されている共同ポートは自動的に対象となります）。
-        </li>
-        <li>
-          <strong>出典：</strong
-          >本アプリは公共交通オープンデータセンター（ODPT）を通じて提供される横浜市交通局、OpenStreet株式会社（HELLO
-          CYCLING）、株式会社ドコモ・バイクシェアのデータを利用しています。
-        </li>
-      </ul>
-      <div id="specQrSection" class="spec-qr-section">
-        <h3 class="spec-qr-title">スマートフォンで開く（QRコード）</h3>
-        <img
-          id="specQrImg"
-          class="spec-qr-img"
-          src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAIAAACx0UUtAAAFdUlEQVR4nO3dQXLDKBAF0Ghq7n9lzd4Lpijo5tu8t40tKckv7C6ged73/YNg/5x+APgfMko6GSWdjJJORkkno6STUdLJKOlklHQySjoZJZ2Mkk5GSSejpJNR0sko6WSUdDJKOhkl3b8rb36e56/FeNPVx2NM7dAav3fqyuO/xtSV6y71ztxoo5Vtc8ZR0sko6WSUdDLKT9dMHza2kxh/l5/6pr9SFqyUUCE14jvzkG3/wSnGUdLJKOlklHQyyk0108q35pVv6yuTNB/q5l2mqsC6maR3YRJurK6CNI6STkZJJ6Okk1EurpkybayKVkqKje99Dy23a2McJZ2Mkk5GSSejpPvKmmlqNVpddTK2cbrrXVhf9wMllHGUdDJKOhklnYxycc3UdlruuMI41bhh433H6nZZhZx3bBwlnYySTkZJJ6PcVDO1TWlk7v4ZW1lQ93QtxsuclDKOkk5GSSejpJNRfrpmCpmHCLGxDBpfuW4tYibjKOlklHQySjoZJd2z8q05ZFZmYyu8jTeq21Y1Vrcm8FQ1ZhwlnYySTkZJJ6PcVDOtaHuMU0cutdU9bT332v6SxlHSySjpZJR0MspP10xzd9o3Z9P24inf2AL87epivvJ3No6STkZJJ6Okk1F+ej9T3Qq6uku19QufenFdY/KnbEFd2+nAxlHSySjpZJR0MspNPSA2TuFsnNJYKSlW6o+NZyyN1f1GIR0ijKOkk1HSySjpZJSL55nGL26btKirP+pWsrXtsnrLFhDaz8RFfNaTTkZJJ6NcfD7TeFHcx4tPHTIUUo6E7MH6sDKv9sF+Jn6Zz3rSySjpZJSLe0CsLBI79dM6p/ZRPWX/hSlqJn6Zz3rSySjpZJR0fb3GNxY6U4/R1mx7ysrU0VO2B6tuK9gK4yjpZJR0Mko6GeWmtXkfTpUjmWVQ22TYk3F600bGUdLJKOlklHQyyk0108oX8I1zRXUPOb5RXZ33lq2R2/jr1+3BMo6STkZJJ6Okk1Eu7jW+cqm6F7dVCSvqjqcaq/vjrDCOkk5GSSejpJNRLu4B8Xmnss0xdft76pyqxkLqyynGUdLJKOlklHQySrq+85mmtBVJdX0NNp7t9Ha1wMhkHCWdjJJORkkno6Tr6zV+qt3AqSufmrN5Mrqn28/ERXzWk05GSSej3NRr/FTTufGlxk4dT3XqMd6udhLjF08xjpJORkkno6STUW7qAfHhVHftb9wqNPaU9Qmceu8pxlHSySjpZJR0MspN+5lOfVv/xv7ZU95982ohnQ+nGEdJJ6Okk1HSySgXn880/ulUi4Sp+7ZtYJqy8Vzad+b33bjr6FRFZRwlnYySTkZJJ6PcVDOdmv/YOINVtylnfKm2+7bZ+MzGUdLJKOlklHQyysU100p1svG4plPdxDcuL3wWisK6+a22rWDGUdLJKOlklHQySrq+M203atuTtLFYOdXr7/nC/VsfjKOkk1HSySjpZJSLe0BsVLdjqW2PTmZX76esKnI+ExfxWU86GSWdjJKurwfElFMTPBv3UW2sXZ6yyubUv2yKcZR0Mko6GSWdjJIupQfEqbNl2/qUj5+qrsCqq2zaVu4ZR0kno6STUdLJKBfXTG02Ho/bVga1rYJ7upoK1pVQxlHSySjpZJR0Mkq6X6iZ2povTL134xLBd19/9I2VzcaTn8aMo6STUdLJKOlklHTHeo1vtNJOu21NYN1Rs2Mrqw3benyMGUdJJ6Okk1HSySg31UxtX7HrToBt6z2x8cpvWRfBkBLKOEo6GSWdjJJORkn3leczcRXjKOlklHQySjoZJZ2Mkk5GSSejpJNR0sko6WSUdDJKOhklnYySTkZJJ6Okk1HSySjpZJR0MspfuP8AEHG44QR4ARoAAAAASUVORK5CYII="
-          width="150"
-          height="150"
-          alt="スマートフォン用QRコード"
-        />
-        <p class="spec-qr-note">
-          スマートフォンのカメラで読み取ると、外出先でも同じ画面を開けます
-        </p>
-        <a
-          class="spec-qr-url"
-          href="https://odpt-yokohama-bus-687077680653.asia-northeast1.run.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          >https://odpt-yokohama-bus-687077680653.asia-northeast1.run.app/</a
-        >
-      </div>
-    </div>
-
-    <!-- 設定・凡例パネル（PCは右上常時表示、スマホはトグル開閉） -->
-    <aside id="settingsPanel" class="panel" aria-label="表示設定と凡例">
-      <div class="panel-header">
-        <h1>横浜市営バス遅延 × 代替シェアサイクル空き状況マップ</h1>
         <button
-          id="infoBtn"
-          class="info-btn"
+          id="mobileInfoBtn"
+          class="mobile-pill-btn mobile-pill-btn-info"
           type="button"
           commandfor="specPopover"
           command="toggle-popover"
@@ -2534,200 +2438,294 @@
           <span class="info-btn-icon" aria-hidden="true">i</span>
           <span class="info-btn-text">仕様・計算</span>
         </button>
-        <button
-          id="mobileClosePanelBtn"
-          class="mobile-panel-close-btn"
-          type="button"
-          aria-label="設定・凡例パネルを閉じる"
-        >
-          × 閉じる
-        </button>
       </div>
 
-      <div class="controls">
-        <div class="controls-delay-group">
-          <label for="minDelay">遅延:</label>
-          <select id="minDelay">
-            <option value="3">3分以上</option>
-            <option value="5" selected>5分以上</option>
-            <option value="10">10分以上</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="status" class="status-box" aria-live="polite">読み込み中...</div>
-
-      <div class="legend">
-        <div class="legend-group">
-          <h2 class="legend-group-title">
-            遅延バス停（チェックで表示切替・大きいほど遅延大）
-          </h2>
-          <label class="legend-item legend-filter-label" for="filterAvoidable">
-            <input
-              type="checkbox"
-              id="filterAvoidable"
-              class="status-filter-checkbox"
-              value="avoidable"
-              checked
-            />
-            <span class="dot-slot" aria-hidden="true">
-              <span class="dot dot-lg dot-avoidable"></span>
-            </span>
-            <span class="legend-label">回避可能（300m内に貸出可1台以上）</span>
-          </label>
-          <label class="legend-item legend-filter-label" for="filterOutOfStock">
-            <input
-              type="checkbox"
-              id="filterOutOfStock"
-              class="status-filter-checkbox"
-              value="out_of_stock"
-              checked
-            />
-            <span class="dot-slot" aria-hidden="true">
-              <span class="dot dot-lg dot-out-of-stock"></span>
-            </span>
-            <span class="legend-label"
-              >空き0台（貸出不可・再配置不足）</span
-            >
-          </label>
-          <label class="legend-item legend-filter-label" for="filterNoPort">
-            <input
-              type="checkbox"
-              id="filterNoPort"
-              class="status-filter-checkbox"
-              value="no_port"
-              checked
-            />
-            <span class="dot-slot" aria-hidden="true">
-              <span class="dot dot-lg dot-no-port"></span>
-            </span>
-            <span class="legend-label"
-              >ポート空白・インフラ不足（300m内ポート0件）</span
-            >
-          </label>
-          <p class="legend-hint">※丸をクリックで到着予測・代替ポートを表示</p>
-        </div>
-
-        <div class="legend-group">
-          <h2 class="legend-group-title">シェアサイクルポート</h2>
-          <div class="legend-item">
-            <span class="dot-slot" aria-hidden="true">
-              <span class="dot dot-sm dot-hello"></span>
-            </span>
-            <span class="legend-label">HELLO CYCLING（空きあり）</span>
-          </div>
-          <div class="legend-item">
-            <span class="dot-slot" aria-hidden="true">
-              <span class="dot dot-sm dot-docomo"></span>
-            </span>
-            <span class="legend-label">ドコモ・バイクシェア（NOLL）（空きあり）</span>
-          </div>
-          <div class="legend-item">
-            <span class="dot-slot" aria-hidden="true">
-              <span class="dot dot-sm dot-empty"></span>
-            </span>
-            <span class="legend-label">ポート（空き0台・貸出不可）</span>
-          </div>
-          <p class="legend-hint">※丸をクリックでポート名・空き台数を表示</p>
-        </div>
-      </div>
-    </aside>
-
-    <!-- 使い方ガイドカード（バス停未選択時のみ表示） -->
-    <aside
-      id="usageGuideCard"
-      class="usage-guide-card"
-      aria-label="使い方ガイド"
-      hidden
-    >
-      <div class="usage-guide-header">
-        <span class="usage-guide-title">使い方ガイド</span>
-        <button
-          id="closeUsageGuideBtn"
-          class="usage-guide-close-btn"
-          type="button"
-          aria-label="使い方ガイドを閉じる"
-        >
-          ×
-        </button>
-      </div>
-      <ul class="usage-guide-list">
-        <li>
-          <strong>遅延バス停（大きい丸）</strong
-          >をクリックすると、次のバス到着予測・最寄りシェアサイクル上位3件・自転車での行き先時間比較を確認できます。
-        </li>
-        <li>
-          <strong>シェアサイクルポート（小さい丸）</strong
-          >をクリックすると、ポート名と現在の貸出可能台数を確認できます。
-        </li>
-      </ul>
-      <p class="usage-guide-mobile-text">
-        大きい丸（遅延バス停）をタップで到着予測と代替自転車、小さい丸をタップで空き台数を表示します
-      </p>
-    </aside>
-
-    <!-- 選択中のバス停詳細パネル（PCは左上側・スマホは下部ボトムシート） -->
-    <aside
-      id="stopDetailPanel"
-      class="detail-panel"
-      aria-label="選択中のバス停詳細"
-      hidden
-    >
-      <div class="detail-header">
-        <span class="detail-header-label">選択中のバス停詳細</span>
-        <button
-          id="closeDetailBtn"
-          class="detail-close-btn"
-          type="button"
-          aria-label="詳細パネルを閉じる"
-        >
-          × 閉じる
-        </button>
-      </div>
-      <div id="stopDetailBody" class="detail-body"></div>
-    </aside>
-
-    <!-- 現在地へ移動ボタン（リアルタイム検索タブ内・データ分析タブ表示中は非表示） -->
-    <button
-      id="locateBtn"
-      class="locate-btn"
-      type="button"
-      aria-label="現在地へ移動"
-      aria-busy="false"
-    >
-      <svg
-        class="locate-btn-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
+      <!-- 仕様・計算ポップオーバー（PC・スマホ共通） -->
+      <div
+        id="specPopover"
+        class="spec-popover"
+        popover="auto"
+        aria-labelledby="specPopoverTitle"
       >
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-      </svg>
-      <progress
-        class="locate-spinner"
-        aria-label="現在地を取得中"
-      ></progress>
-      <span id="locateBtnText" class="locate-btn-text">現在地</span>
-    </button>
+        <div class="spec-popover-header">
+          <h2 id="specPopoverTitle" class="spec-popover-title">
+            表示仕様・計算のしくみ
+          </h2>
+          <button
+            id="specCloseBtn"
+            class="spec-close-btn"
+            type="button"
+            commandfor="specPopover"
+            command="hide-popover"
+            aria-label="仕様説明を閉じる"
+          >
+            ×
+          </button>
+        </div>
+        <ul class="spec-list">
+          <li>
+            <strong>表示対象：</strong
+            >全バス停ではなく、基準時刻の前後（-5分〜+30分）に到着予定で、設定した遅延分数以上の便があるバス停のみを抽出して表示しています。
+          </li>
+          <li>
+            <strong>最大遅延・異常値除外：</strong
+            >当該バス停（標柱単位）に到着予定の該当便のうち、最大の遅延時間を「最大遅延」として表示しています（1便のみ該当する場合もその便の遅延時間）。
+            <span class="spec-subp"
+              >なお、車載器の便情報未更新等による極端な外れ値を防ぐため、90分を超える遅延データは除外しています。</span
+            >
+          </li>
+          <li>
+            <strong>回避可否の判定：</strong
+            >各遅延バス停から半径300m以内のシェアサイクルポート有無と貸出可能台数をもとに「回避可能」「空き0台（貸出不可）」「ポート空白」の3つに分類しています。
+          </li>
+          <li>
+            <strong>所要時間の比較計算：</strong
+            >現在時刻を起点に、バス側は「バス停での待ち時間＋目的地バス停までの乗車時間（到着予定時刻まで）」、自転車側は「出発ポートまでの徒歩＋自転車走行＋返却ポートから目的地バス停までの徒歩」の合計を比較しています。
+            <span class="spec-subp"
+              >移動時間は直線距離×1.25を徒歩80m/分・自転車250m/分（時速15km相当）で算出した目安です（信号待ち・坂道・貸出返却の手続き時間は含みません）。</span
+            >
+          </li>
+          <li>
+            <strong>事業者マッチングと共同ポート：</strong
+            >GBFSデータの仕様上、貸出ポートと返却ポートは同一事業者同士で判定しています（両社のGBFSに登録されている共同ポートは自動的に対象となります）。
+          </li>
+          <li>
+            <strong>出典：</strong
+            >本アプリは公共交通オープンデータセンター（ODPT）を通じて提供される横浜市交通局、OpenStreet株式会社（HELLO
+            CYCLING）、株式会社ドコモ・バイクシェアのデータを利用しています。
+          </li>
+        </ul>
+        <div id="specQrSection" class="spec-qr-section">
+          <h3 class="spec-qr-title">スマートフォンで開く（QRコード）</h3>
+          <img
+            id="specQrImg"
+            class="spec-qr-img"
+            src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAIAAACx0UUtAAAFdUlEQVR4nO3dQXLDKBAF0Ghq7n9lzd4Lpijo5tu8t40tKckv7C6ged73/YNg/5x+APgfMko6GSWdjJJORkkno6STUdLJKOlklHQySjoZJZ2Mkk5GSSejpJNR0sko6WSUdDJKOhkl3b8rb36e56/FeNPVx2NM7dAav3fqyuO/xtSV6y71ztxoo5Vtc8ZR0sko6WSUdDLKT9dMHza2kxh/l5/6pr9SFqyUUCE14jvzkG3/wSnGUdLJKOlklHQyyk0108q35pVv6yuTNB/q5l2mqsC6maR3YRJurK6CNI6STkZJJ6Okk1EurpkybayKVkqKje99Dy23a2McJZ2Mkk5GSSejpPvKmmlqNVpddTK2cbrrXVhf9wMllHGUdDJKOhklnYxycc3UdlruuMI41bhh433H6nZZhZx3bBwlnYySTkZJJ6PcVDO1TWlk7v4ZW1lQ93QtxsuclDKOkk5GSSejpJNRfrpmCpmHCLGxDBpfuW4tYibjKOlklHQySjoZJd2z8q05ZFZmYyu8jTeq21Y1Vrcm8FQ1ZhwlnYySTkZJJ6PcVDOtaHuMU0cutdU9bT332v6SxlHSySjpZJR0MspP10xzd9o3Z9P24inf2AL87epivvJ3No6STkZJJ6Okk1F+ej9T3Qq6uku19QufenFdY/KnbEFd2+nAxlHSySjpZJR0MspNPSA2TuFsnNJYKSlW6o+NZyyN1f1GIR0ijKOkk1HSySjpZJSL55nGL26btKirP+pWsrXtsnrLFhDaz8RFfNaTTkZJJ6NcfD7TeFHcx4tPHTIUUo6E7MH6sDKv9sF+Jn6Zz3rSySjpZJSLe0CsLBI79dM6p/ZRPWX/hSlqJn6Zz3rSySjpZJR0fb3GNxY6U4/R1mx7ysrU0VO2B6tuK9gK4yjpZJR0Mko6GeWmtXkfTpUjmWVQ22TYk3F600bGUdLJKOlklHQyyk0108oX8I1zRXUPOb5RXZ33lq2R2/jr1+3BMo6STkZJJ6Okk1Eu7jW+cqm6F7dVCSvqjqcaq/vjrDCOkk5GSSejpJNRLu4B8Xmnss0xdft76pyqxkLqyynGUdLJKOlklHQySrq+85mmtBVJdX0NNp7t9Ha1wMhkHCWdjJJORkkno6Tr6zV+qt3AqSufmrN5Mrqn28/ERXzWk05GSSej3NRr/FTTufGlxk4dT3XqMd6udhLjF08xjpJORkkno6STUW7qAfHhVHftb9wqNPaU9Qmceu8pxlHSySjpZJR0MspN+5lOfVv/xv7ZU95982ohnQ+nGEdJJ6Okk1HSySgXn880/ulUi4Sp+7ZtYJqy8Vzad+b33bjr6FRFZRwlnYySTkZJJ6PcVDOdmv/YOINVtylnfKm2+7bZ+MzGUdLJKOlklHQyysU100p1svG4plPdxDcuL3wWisK6+a22rWDGUdLJKOlklHQySrq+M203atuTtLFYOdXr7/nC/VsfjKOkk1HSySjpZJSLe0BsVLdjqW2PTmZX76esKnI+ExfxWU86GSWdjJKurwfElFMTPBv3UW2sXZ6yyubUv2yKcZR0Mko6GSWdjJIupQfEqbNl2/qUj5+qrsCqq2zaVu4ZR0kno6STUdLJKBfXTG02Ho/bVga1rYJ7upoK1pVQxlHSySjpZJR0Mkq6X6iZ2povTL134xLBd19/9I2VzcaTn8aMo6STUdLJKOlklHTHeo1vtNJOu21NYN1Rs2Mrqw3benyMGUdJJ6Okk1HSySg31UxtX7HrToBt6z2x8cpvWRfBkBLKOEo6GSWdjJJORkn3leczcRXjKOlklHQySjoZJZ2Mkk5GSSejpJNR0sko6WSUdDJKOhklnYySTkZJJ6Okk1HSySjpZJR0MspfuP8AEHG44QR4ARoAAAAASUVORK5CYII="
+            width="150"
+            height="150"
+            alt="スマートフォン用QRコード"
+          />
+          <p class="spec-qr-note">
+            スマートフォンのカメラで読み取ると、外出先でも同じ画面を開けます。また、「予約」ボタンからHELLO
+            CYCLING公式アプリの予約画面へ移動できます。
+          </p>
+          <a
+            class="spec-qr-url"
+            href="https://odpt-yokohama-bus-687077680653.asia-northeast1.run.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >https://odpt-yokohama-bus-687077680653.asia-northeast1.run.app/</a
+          >
+        </div>
+      </div>
+
+      <!-- 設定・凡例パネル（PCは右上常時表示、スマホはトグル開閉） -->
+      <aside id="settingsPanel" class="panel" aria-label="表示設定と凡例">
+        <div class="panel-header">
+          <h1>横浜市営バス遅延 × 代替シェアサイクル空き状況マップ</h1>
+          <button
+            id="infoBtn"
+            class="info-btn"
+            type="button"
+            commandfor="specPopover"
+            command="toggle-popover"
+            aria-label="仕様・計算の説明を表示"
+            aria-expanded="false"
+          >
+            <span class="info-btn-icon" aria-hidden="true">i</span>
+            <span class="info-btn-text">仕様・計算</span>
+          </button>
+          <button
+            id="mobileClosePanelBtn"
+            class="mobile-panel-close-btn"
+            type="button"
+            aria-label="設定・凡例パネルを閉じる"
+          >
+            × 閉じる
+          </button>
+        </div>
+
+        <div class="controls">
+          <div class="controls-delay-group">
+            <label for="minDelay">遅延:</label>
+            <select id="minDelay">
+              <option value="3">3分以上</option>
+              <option value="5" selected>5分以上</option>
+              <option value="10">10分以上</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="status" class="status-box" aria-live="polite">
+          読み込み中...
+        </div>
+
+        <div class="legend">
+          <div class="legend-group">
+            <h2 class="legend-group-title">
+              遅延バス停（チェックで表示切替・大きいほど遅延大）
+            </h2>
+            <label
+              class="legend-item legend-filter-label"
+              for="filterAvoidable"
+            >
+              <input
+                type="checkbox"
+                id="filterAvoidable"
+                class="status-filter-checkbox"
+                value="avoidable"
+                checked
+              />
+              <span class="dot-slot" aria-hidden="true">
+                <span class="dot dot-lg dot-avoidable"></span>
+              </span>
+              <span class="legend-label"
+                >回避可能（300m内に貸出可1台以上）</span
+              >
+            </label>
+            <label
+              class="legend-item legend-filter-label"
+              for="filterOutOfStock"
+            >
+              <input
+                type="checkbox"
+                id="filterOutOfStock"
+                class="status-filter-checkbox"
+                value="out_of_stock"
+                checked
+              />
+              <span class="dot-slot" aria-hidden="true">
+                <span class="dot dot-lg dot-out-of-stock"></span>
+              </span>
+              <span class="legend-label">空き0台（貸出不可・再配置不足）</span>
+            </label>
+            <label class="legend-item legend-filter-label" for="filterNoPort">
+              <input
+                type="checkbox"
+                id="filterNoPort"
+                class="status-filter-checkbox"
+                value="no_port"
+                checked
+              />
+              <span class="dot-slot" aria-hidden="true">
+                <span class="dot dot-lg dot-no-port"></span>
+              </span>
+              <span class="legend-label"
+                >ポート空白・インフラ不足（300m内ポート0件）</span
+              >
+            </label>
+            <p class="legend-hint">※丸をクリックで到着予測・代替ポートを表示</p>
+          </div>
+
+          <div class="legend-group">
+            <h2 class="legend-group-title">シェアサイクルポート</h2>
+            <div class="legend-item">
+              <span class="dot-slot" aria-hidden="true">
+                <span class="dot dot-sm dot-hello"></span>
+              </span>
+              <span class="legend-label">HELLO CYCLING（空きあり）</span>
+            </div>
+            <div class="legend-item">
+              <span class="dot-slot" aria-hidden="true">
+                <span class="dot dot-sm dot-docomo"></span>
+              </span>
+              <span class="legend-label"
+                >ドコモ・バイクシェア（NOLL）（空きあり）</span
+              >
+            </div>
+            <div class="legend-item">
+              <span class="dot-slot" aria-hidden="true">
+                <span class="dot dot-sm dot-empty"></span>
+              </span>
+              <span class="legend-label">ポート（空き0台・貸出不可）</span>
+            </div>
+            <p class="legend-hint">※丸をクリックでポート名・空き台数を表示</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 使い方ガイドカード（バス停未選択時のみ表示） -->
+      <aside
+        id="usageGuideCard"
+        class="usage-guide-card"
+        aria-label="使い方ガイド"
+        hidden
+      >
+        <div class="usage-guide-header">
+          <span class="usage-guide-title">使い方ガイド</span>
+          <button
+            id="closeUsageGuideBtn"
+            class="usage-guide-close-btn"
+            type="button"
+            aria-label="使い方ガイドを閉じる"
+          >
+            ×
+          </button>
+        </div>
+        <ul class="usage-guide-list">
+          <li>
+            <strong>遅延バス停（大きい丸）</strong
+            >をクリックすると、次のバス到着予測・最寄りシェアサイクル上位3件・自転車での行き先時間比較を確認できます。
+          </li>
+          <li>
+            <strong>シェアサイクルポート（小さい丸）</strong
+            >をクリックすると、ポート名と現在の貸出可能台数を確認できます。
+          </li>
+        </ul>
+        <p class="usage-guide-mobile-text">
+          大きい丸（遅延バス停）をタップで到着予測と代替自転車、小さい丸をタップで空き台数を表示します
+        </p>
+      </aside>
+
+      <!-- 選択中のバス停詳細パネル（PCは左上側・スマホは下部ボトムシート） -->
+      <aside
+        id="stopDetailPanel"
+        class="detail-panel"
+        aria-label="選択中のバス停詳細"
+        hidden
+      >
+        <div class="detail-header">
+          <span class="detail-header-label">選択中のバス停詳細</span>
+          <button
+            id="closeDetailBtn"
+            class="detail-close-btn"
+            type="button"
+            aria-label="詳細パネルを閉じる"
+          >
+            × 閉じる
+          </button>
+        </div>
+        <div id="stopDetailBody" class="detail-body"></div>
+      </aside>
+
+      <!-- 現在地へ移動ボタン（リアルタイム検索タブ内・データ分析タブ表示中は非表示） -->
+      <button
+        id="locateBtn"
+        class="locate-btn"
+        type="button"
+        aria-label="現在地へ移動"
+        aria-busy="false"
+      >
+        <svg
+          class="locate-btn-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        </svg>
+        <progress class="locate-spinner" aria-label="現在地を取得中"></progress>
+        <span id="locateBtnText" class="locate-btn-text">現在地</span>
+      </button>
     </section>
 
-    <div
-      id="toastRegion"
-      class="toast-region"
-      role="region"
-      aria-label="通知"
-    >
-      <div
-        id="locationToast"
-        class="app-toast"
-        popover="manual"
-        role="status"
-      >
+    <div id="toastRegion" class="toast-region" role="region" aria-label="通知">
+      <div id="locationToast" class="app-toast" popover="manual" role="status">
         <span id="locationToastText"></span>
         <button
           id="locationToastCloseBtn"
@@ -2742,7 +2740,11 @@
       </div>
     </div>
     <p class="visually-hidden">位置情報の通知</p>
-    <div id="toastLiveFallback" class="visually-hidden" aria-live="polite"></div>
+    <div
+      id="toastLiveFallback"
+      class="visually-hidden"
+      aria-live="polite"
+    ></div>
 
     <section
       id="panel-analysis"
@@ -2756,7 +2758,11 @@
           ※詳細グラフや比較表はPCの大画面での閲覧を推奨します
         </p>
 
-        <div id="analysisStatusMsg" class="analysis-status-msg" aria-live="polite">
+        <div
+          id="analysisStatusMsg"
+          class="analysis-status-msg"
+          aria-live="polite"
+        >
           データ分析を読み込み中...
         </div>
 
@@ -2818,279 +2824,334 @@
 
           <div id="analysisSectionsWrap" class="analysis-sections-wrap">
             <!-- (1) 全体サマリー -->
-            <section class="analysis-card" aria-labelledby="analysis-summary-title">
+            <section
+              class="analysis-card"
+              aria-labelledby="analysis-summary-title"
+            >
               <div class="analysis-section-header">
                 <h2 id="analysis-summary-title" class="analysis-section-title">
                   全体サマリー
                 </h2>
               </div>
-            <div class="kpi-grid">
-              <div class="kpi-item">
-                <div class="kpi-label">集計期間</div>
-                <div id="kpiDateRange" class="kpi-value is-sm">—</div>
+              <div class="kpi-grid">
+                <div class="kpi-item">
+                  <div class="kpi-label">集計期間</div>
+                  <div id="kpiDateRange" class="kpi-value is-sm">—</div>
+                </div>
+                <div class="kpi-item">
+                  <div class="kpi-label">最終更新日時 (JST)</div>
+                  <div id="kpiUpdatedAt" class="kpi-value is-sm">—</div>
+                </div>
+                <div class="kpi-item">
+                  <div class="kpi-label">有効遅延延べ件数</div>
+                  <div id="kpiTotalDelays" class="kpi-value">—</div>
+                </div>
               </div>
-              <div class="kpi-item">
-                <div class="kpi-label">最終更新日時 (JST)</div>
-                <div id="kpiUpdatedAt" class="kpi-value is-sm">—</div>
+              <div class="overall-bar-wrap">
+                <div
+                  id="overallStackedBar"
+                  class="stacked-bar"
+                  role="img"
+                  aria-label="全体の自転車代替可否の割合"
+                ></div>
+                <div id="overallRateLegend" class="overall-rate-legend"></div>
               </div>
-              <div class="kpi-item">
-                <div class="kpi-label">有効遅延延べ件数</div>
-                <div id="kpiTotalDelays" class="kpi-value">—</div>
-              </div>
-            </div>
-            <div class="overall-bar-wrap">
-              <div
-                id="overallStackedBar"
-                class="stacked-bar"
-                role="img"
-                aria-label="全体の自転車代替可否の割合"
-              ></div>
-              <div id="overallRateLegend" class="overall-rate-legend"></div>
-            </div>
-          </section>
+            </section>
 
-          <!-- (2) 自転車で代替しづらい遅延バス停マップ＆ランキング -->
-          <section class="analysis-card" aria-labelledby="problem-stops-title">
-            <div class="analysis-section-header">
-              <h2 id="problem-stops-title" class="analysis-section-title">
-                自転車で代替しづらい遅延バス停マップ＆ランキング
-              </h2>
-              <div class="problem-controls-bar">
-                <label class="problem-select-group" for="problemSortSelect">
-                  <span>並び替え:</span>
-                  <select id="problemSortSelect">
-                    <option value="issue_count" selected>代替不可件数順</option>
-                    <option value="empty_count">空き0台件数順</option>
-                    <option value="empty_rate">空き0台率順</option>
-                    <option value="no_port_count">ポート空白件数順</option>
-                    <option value="no_port_rate">ポート空白率順</option>
-                  </select>
-                </label>
-                <label class="problem-select-group" for="problemMinDelaySelect">
-                  <span>最低遅延件数:</span>
-                  <select id="problemMinDelaySelect">
-                    <option value="100" selected>100件以上</option>
-                    <option value="50">50件以上</option>
-                    <option value="0">すべて</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-            <p class="analysis-section-note">
-              選択した条件・並び順での上位30バス停を表示しています。
-            </p>
-            <div class="route-guide-box">
-              <div class="route-guide-title">見方・指標の説明</div>
-              <ul class="route-guide-list">
-                <li>
-                  <strong>代替不可件数順（既定）：</strong>「空き0台件数」と「ポート空白件数」の合計が多い順（自転車で代替できなかった回数が最も多い順）
-                </li>
-                <li>
-                  <strong>空き0台（再配置候補）：</strong>半径300m以内にポートはあるが貸出可能が0台だった回数・割合（車両補充や再配置が有効な地点）
-                </li>
-                <li>
-                  <strong>ポート空白（設置候補）：</strong>半径300m以内にポート自体がない回数・割合（ポート新設の検討余地がある地点）
-                </li>
-                <li>
-                  <strong>最低遅延件数フィルター：</strong>割合（〜率順）で並べた際、遅延件数が極端に少ないバス停が上位に来ないようにする下限設定
-                </li>
-                <li>
-                  <strong>目的地満車リスク：</strong>進行方向側の主要駅周辺ポートすべてが返却不可となっていた割合（10%以上のリスクが観測された場合のみ一覧に赤字表示）
-                </li>
-              </ul>
-            </div>
-            <div class="problem-split">
-              <div
-                id="analysisMap"
-                class="analysis-map"
-                role="application"
-                aria-label="自転車で代替しづらい遅延バス停マップ"
-              ></div>
-              <div class="problem-list-pane">
-                <ol id="problemStopsList" class="problem-list" role="list"></ol>
-              </div>
-            </div>
-          </section>
-
-          <!-- (3) 時間帯別の遅延・代替状況グラフ -->
-          <section class="analysis-card" aria-labelledby="hourly-chart-title">
-            <div class="analysis-section-header">
-              <h2 id="hourly-chart-title" class="analysis-section-title">
-                時間帯別の遅延・代替状況
-              </h2>
-            </div>
-            <p class="analysis-section-note">
-              15分ごとの観測結果を集計しています（各棒にカーソルを合わせると平均遅延・代替率を確認できます）。
-            </p>
-            <div class="chart-wrap">
-              <canvas
-                id="hourlyTrendsChart"
-                aria-label="時間帯別の遅延・代替状況積み上げ棒グラフ"
-                role="img"
-              ></canvas>
-              <div
-                id="chartFallbackMsg"
-                class="analysis-status-msg is-error"
-                hidden
-              ></div>
-            </div>
-          </section>
-
-          <!-- (4) 系統別の遅延と自転車代替状況テーブル -->
-          <section class="analysis-card" aria-labelledby="route-table-title">
-            <div class="analysis-section-header">
-              <h2 id="route-table-title" class="analysis-section-title">
-                系統別の遅延と自転車代替状況
-              </h2>
-            </div>
-            <p class="analysis-section-note">
-              列見出しをクリックすると昇順・降順を切り替えられます。
-            </p>
-            <div class="route-guide-box">
-              <div class="route-guide-title">数値の見方</div>
-              <ul class="route-guide-list">
-                <li>
-                  <strong>遅延件数：</strong>15分ごとの観測で遅延バス停を通過した延べ回数（※停留所数が多い系統ほど大きくなります）
-                </li>
-                <li>
-                  <strong>平均遅延：</strong>対象となる有効遅延（3分〜90分）における遅延時間の平均値
-                </li>
-                <li>
-                  <strong>代替可能率：</strong>高いほど「そのまま自転車への乗り換え案内が効きやすい系統」
-                </li>
-                <li>
-                  <strong>空き0台率：</strong>高いほど「ポートはあるため車両の再配置・補充で改善しやすい系統」
-                </li>
-                <li>
-                  <strong>ポート空白率：</strong>高いほど「半径300m内にポートがなく新設検討の余地がある系統」
-                </li>
-                <li>
-                  <strong>目的地満車リスク：</strong>進行方向側の主要駅周辺ポートすべてで返却可能ラックが0（または返却停止）となっていた割合
-                </li>
-              </ul>
-            </div>
-            <div
-              id="routeSortStatus"
-              class="visually-hidden"
-              role="status"
-              aria-live="polite"
-            ></div>
-            <div
-              tabindex="0"
-              role="region"
-              aria-labelledby="route-table-title"
-              class="analysis-table-wrap"
+            <!-- (2) 自転車で代替しづらい遅延バス停マップ＆ランキング -->
+            <section
+              class="analysis-card"
+              aria-labelledby="problem-stops-title"
             >
-              <table id="routeAnalysisTable" class="analysis-table">
-                <caption class="visually-hidden">
-                  系統別の遅延と自転車代替状況（上位30系統）
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" data-type="text" data-sort-key="route_name">
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+              <div class="analysis-section-header">
+                <h2 id="problem-stops-title" class="analysis-section-title">
+                  自転車で代替しづらい遅延バス停マップ＆ランキング
+                </h2>
+                <div class="problem-controls-bar">
+                  <label class="problem-select-group" for="problemSortSelect">
+                    <span>並び替え:</span>
+                    <select id="problemSortSelect">
+                      <option value="issue_count" selected>
+                        代替不可件数順
+                      </option>
+                      <option value="empty_count">空き0台件数順</option>
+                      <option value="empty_rate">空き0台率順</option>
+                      <option value="no_port_count">ポート空白件数順</option>
+                      <option value="no_port_rate">ポート空白率順</option>
+                    </select>
+                  </label>
+                  <label
+                    class="problem-select-group"
+                    for="problemMinDelaySelect"
+                  >
+                    <span>最低遅延件数:</span>
+                    <select id="problemMinDelaySelect">
+                      <option value="100" selected>100件以上</option>
+                      <option value="50">50件以上</option>
+                      <option value="0">すべて</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <p class="analysis-section-note">
+                選択した条件・並び順での上位30バス停を表示しています。
+              </p>
+              <div class="route-guide-box">
+                <div class="route-guide-title">見方・指標の説明</div>
+                <ul class="route-guide-list">
+                  <li>
+                    <strong>代替不可件数順（既定）：</strong
+                    >「空き0台件数」と「ポート空白件数」の合計が多い順（自転車で代替できなかった回数が最も多い順）
+                  </li>
+                  <li>
+                    <strong>空き0台（再配置候補）：</strong
+                    >半径300m以内にポートはあるが貸出可能が0台だった回数・割合（車両補充や再配置が有効な地点）
+                  </li>
+                  <li>
+                    <strong>ポート空白（設置候補）：</strong
+                    >半径300m以内にポート自体がない回数・割合（ポート新設の検討余地がある地点）
+                  </li>
+                  <li>
+                    <strong>最低遅延件数フィルター：</strong
+                    >割合（〜率順）で並べた際、遅延件数が極端に少ないバス停が上位に来ないようにする下限設定
+                  </li>
+                  <li>
+                    <strong>目的地満車リスク：</strong
+                    >進行方向側の主要駅周辺ポートすべてが返却不可となっていた割合（10%以上のリスクが観測された場合のみ一覧に赤字表示）
+                  </li>
+                </ul>
+              </div>
+              <div class="problem-split">
+                <div
+                  id="analysisMap"
+                  class="analysis-map"
+                  role="application"
+                  aria-label="自転車で代替しづらい遅延バス停マップ"
+                ></div>
+                <div class="problem-list-pane">
+                  <ol
+                    id="problemStopsList"
+                    class="problem-list"
+                    role="list"
+                  ></ol>
+                </div>
+              </div>
+            </section>
+
+            <!-- (3) 時間帯別の遅延・代替状況グラフ -->
+            <section class="analysis-card" aria-labelledby="hourly-chart-title">
+              <div class="analysis-section-header">
+                <h2 id="hourly-chart-title" class="analysis-section-title">
+                  時間帯別の遅延・代替状況
+                </h2>
+              </div>
+              <p class="analysis-section-note">
+                15分ごとの観測結果を集計しています（各棒にカーソルを合わせると平均遅延・代替率を確認できます）。
+              </p>
+              <div class="chart-wrap">
+                <canvas
+                  id="hourlyTrendsChart"
+                  aria-label="時間帯別の遅延・代替状況積み上げ棒グラフ"
+                  role="img"
+                ></canvas>
+                <div
+                  id="chartFallbackMsg"
+                  class="analysis-status-msg is-error"
+                  hidden
+                ></div>
+              </div>
+            </section>
+
+            <!-- (4) 系統別の遅延と自転車代替状況テーブル -->
+            <section class="analysis-card" aria-labelledby="route-table-title">
+              <div class="analysis-section-header">
+                <h2 id="route-table-title" class="analysis-section-title">
+                  系統別の遅延と自転車代替状況
+                </h2>
+              </div>
+              <p class="analysis-section-note">
+                列見出しをクリックすると昇順・降順を切り替えられます。
+              </p>
+              <div class="route-guide-box">
+                <div class="route-guide-title">数値の見方</div>
+                <ul class="route-guide-list">
+                  <li>
+                    <strong>遅延件数：</strong
+                    >15分ごとの観測で遅延バス停を通過した延べ回数（※停留所数が多い系統ほど大きくなります）
+                  </li>
+                  <li>
+                    <strong>平均遅延：</strong
+                    >対象となる有効遅延（3分〜90分）における遅延時間の平均値
+                  </li>
+                  <li>
+                    <strong>代替可能率：</strong
+                    >高いほど「そのまま自転車への乗り換え案内が効きやすい系統」
+                  </li>
+                  <li>
+                    <strong>空き0台率：</strong
+                    >高いほど「ポートはあるため車両の再配置・補充で改善しやすい系統」
+                  </li>
+                  <li>
+                    <strong>ポート空白率：</strong
+                    >高いほど「半径300m内にポートがなく新設検討の余地がある系統」
+                  </li>
+                  <li>
+                    <strong>目的地満車リスク：</strong
+                    >進行方向側の主要駅周辺ポートすべてで返却可能ラックが0（または返却停止）となっていた割合
+                  </li>
+                </ul>
+              </div>
+              <div
+                id="routeSortStatus"
+                class="visually-hidden"
+                role="status"
+                aria-live="polite"
+              ></div>
+              <div
+                tabindex="0"
+                role="region"
+                aria-labelledby="route-table-title"
+                class="analysis-table-wrap"
+              >
+                <table id="routeAnalysisTable" class="analysis-table">
+                  <caption class="visually-hidden">
+                    系統別の遅延と自転車代替状況（上位30系統）
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th
+                        scope="col"
+                        data-type="text"
+                        data-sort-key="route_name"
                       >
-                        <span>系統名</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      data-type="number"
-                      data-sort-key="delay_count"
-                      aria-sort="descending"
-                    >
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>系統名</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        data-type="number"
+                        data-sort-key="delay_count"
+                        aria-sort="descending"
                       >
-                        <span>遅延件数</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      data-type="number"
-                      data-sort-key="avg_delay_min"
-                    >
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>遅延件数</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        data-type="number"
+                        data-sort-key="avg_delay_min"
                       >
-                        <span>平均遅延</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      data-type="number"
-                      data-sort-key="available_rate"
-                    >
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>平均遅延</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        data-type="number"
+                        data-sort-key="available_rate"
                       >
-                        <span>代替可能率</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" data-type="number" data-sort-key="empty_rate">
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>代替可能率</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        data-type="number"
+                        data-sort-key="empty_rate"
                       >
-                        <span>空き0台率</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      data-type="number"
-                      data-sort-key="no_port_rate"
-                    >
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>空き0台率</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        data-type="number"
+                        data-sort-key="no_port_rate"
                       >
-                        <span>ポート空白率</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      data-type="number"
-                      data-sort-key="dest_full_rate"
-                    >
-                      <button
-                        type="button"
-                        class="table-sort-btn"
-                        commandfor="routeAnalysisTable"
-                        command="--sort"
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>ポート空白率</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                      <th
+                        scope="col"
+                        data-type="number"
+                        data-sort-key="dest_full_rate"
                       >
-                        <span>目的地満車リスク</span>
-                        <span class="sort-indicator" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody id="routeSummaryBody"></tbody>
-              </table>
-            </div>
-          </section>
+                        <button
+                          type="button"
+                          class="table-sort-btn"
+                          commandfor="routeAnalysisTable"
+                          command="--sort"
+                        >
+                          <span>目的地満車リスク</span>
+                          <span
+                            class="sort-indicator"
+                            aria-hidden="true"
+                          ></span>
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="routeSummaryBody"></tbody>
+                </table>
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -3268,7 +3329,10 @@
         const stopRadius = Math.min(18, 6 + stop.max_delay_min * 0.6);
         const np = activePort || getSelectedPort(stop);
 
-        if ((stop.category === 'avoidable' || stop.category === 'normal') && np) {
+        if (
+          (stop.category === 'avoidable' || stop.category === 'normal') &&
+          np
+        ) {
           const coords = [
             [stop.lat, stop.lon],
             [np.lat, np.lon],
@@ -3688,9 +3752,7 @@
           }
         });
 
-        const cmpSlot = stopDetailBody.querySelector(
-          '#comparisonSectionSlot',
-        );
+        const cmpSlot = stopDetailBody.querySelector('#comparisonSectionSlot');
         if (cmpSlot && activePort) {
           cmpSlot.replaceChildren(createComparisonSection(stop, activePort));
         }
@@ -3848,7 +3910,9 @@
 
             const officialLink = createOfficialPortLinkBtn(np);
             if (officialLink) {
-              officialLink.addEventListener('click', (e) => e.stopPropagation());
+              officialLink.addEventListener('click', (e) =>
+                e.stopPropagation(),
+              );
               actionLinks.append(officialLink);
             }
             card.append(actionLinks);
@@ -3937,7 +4001,10 @@
       function fitStopAndPortBounds(stop, activePort = null, minZoom = 0) {
         const points = [[stop.lat, stop.lon]];
         const np = activePort || getSelectedPort(stop);
-        if ((stop.category === 'avoidable' || stop.category === 'normal') && np) {
+        if (
+          (stop.category === 'avoidable' || stop.category === 'normal') &&
+          np
+        ) {
           points.push([np.lat, np.lon]);
         }
         const bounds = L.latLngBounds(points);
@@ -4010,7 +4077,10 @@
           const sheetH = Math.round(
             stopDetailPanel.getBoundingClientRect().height,
           );
-          realtimePanel.style.setProperty('--detail-sheet-height', `${sheetH}px`);
+          realtimePanel.style.setProperty(
+            '--detail-sheet-height',
+            `${sheetH}px`,
+          );
         }
 
         renderMyStopsBar();
@@ -4617,7 +4687,10 @@
       let lastLocateTrigger = null;
 
       function announceToastText(message) {
-        if (typeof navigator !== 'undefined' && typeof document.ariaNotify === 'function') {
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof document.ariaNotify === 'function'
+        ) {
           document.ariaNotify(message);
         } else {
           toastLiveFallback.textContent = '';
@@ -4662,7 +4735,11 @@
         }, delayMs);
       }
 
-      function showLocationToast(message, variant = 'warning', durationMs = 5000) {
+      function showLocationToast(
+        message,
+        variant = 'warning',
+        durationMs = 5000,
+      ) {
         locationToastText.textContent = message;
         locationToast.classList.remove('is-warning', 'is-error');
         if (variant === 'warning' || variant === 'error') {
@@ -5088,7 +5165,10 @@
           );
 
           btn.append(topRow, metaRow, ratesRow);
-          if (typeof ps.dest_full_rate === 'number' && ps.dest_full_rate >= 10) {
+          if (
+            typeof ps.dest_full_rate === 'number' &&
+            ps.dest_full_rate >= 10
+          ) {
             btn.append(
               createLine(formatDestFullRiskText(ps), 'problem-dest-risk'),
             );
@@ -5310,7 +5390,10 @@
           }
         };
 
-        if (announce && typeof routeAnalysisTable.startViewTransition === 'function') {
+        if (
+          announce &&
+          typeof routeAnalysisTable.startViewTransition === 'function'
+        ) {
           routeAnalysisTable.startViewTransition(moveRows);
         } else {
           moveRows();
@@ -5580,15 +5663,11 @@
         });
       }
 
-      analysisReloadBtn.addEventListener('click', () =>
-        loadAnalysisData(true),
-      );
+      analysisReloadBtn.addEventListener('click', () => loadAnalysisData(true));
     </script>
     <script type="module">
       if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-        import(
-          'https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js'
-        );
+        import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js');
       }
       if (!('commandForElement' in HTMLButtonElement.prototype)) {
         import('https://esm.run/invokers-polyfill');
