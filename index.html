@@ -710,6 +710,75 @@
         margin: 0 0 6px 0;
         display: inline-block;
       }
+      .detail-route-box {
+        margin: 4px 0 8px 0;
+        padding: 7px 9px;
+        border-radius: 7px;
+        background: #f8fafc;
+        border: 1px solid #dbeafe;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .detail-route-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .detail-route-chip {
+        appearance: none;
+        border: 1px solid #bfdbfe;
+        background: #ffffff;
+        color: #1e40af;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1.4;
+      }
+      .detail-route-chip:hover {
+        background: #eff6ff;
+      }
+      .detail-route-chip.is-active,
+      .detail-route-chip[aria-pressed="true"] {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #ffffff;
+      }
+      .detail-route-path {
+        font-size: 12px;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.45;
+      }
+      .detail-route-stops-details {
+        font-size: 11.5px;
+        color: #334155;
+      }
+      .detail-route-stops-details > summary {
+        cursor: pointer;
+        color: #1d4ed8;
+        font-weight: 600;
+        user-select: none;
+      }
+      .detail-route-stops-list {
+        margin: 5px 0 2px 0;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        font-size: 11.5px;
+        line-height: 1.55;
+        color: #1e293b;
+        max-height: 120px;
+        overflow-y: auto;
+      }
+      .detail-route-legend {
+        font-size: 10.5px;
+        color: #64748b;
+        line-height: 1.35;
+      }
       .detail-meta-line {
         font-size: 12.5px;
         color: #1f2937;
@@ -3200,6 +3269,15 @@
 
       const map = createInteractiveMap('map', YOKOHAMA_CENTER, initialMapZoom);
 
+      const busRoutePane = map.createPane('busRoutePane');
+      busRoutePane.style.zIndex = 390;
+      busRoutePane.style.pointerEvents = 'none';
+      const busRouteCanvasRenderer = L.canvas({
+        pane: 'busRoutePane',
+        padding: 0.5,
+      });
+
+      const busRouteLineLayer = L.layerGroup().addTo(map);
       const bikeLayer = L.layerGroup().addTo(map);
       const busLayer = L.layerGroup().addTo(map);
       const routeHighlightLayer = L.layerGroup().addTo(map);
@@ -3343,6 +3421,193 @@
         if (className) div.className = className;
         div.textContent = text;
         return div;
+      }
+
+      let selectedRouteIndex = 0;
+      let activeStopRoutes = [];
+      let routeFetchSeq = 0;
+      const stopRoutesCache = new Map();
+
+      function clearBusRouteLine() {
+        busRouteLineLayer.clearLayers();
+      }
+
+      function renderBusRouteLine(routeInfo) {
+        clearBusRouteLine();
+        if (!routeInfo) return;
+
+        const beforePts = Array.isArray(routeInfo.shape_before)
+          ? routeInfo.shape_before
+          : [];
+        const afterPts = Array.isArray(routeInfo.shape_after)
+          ? routeInfo.shape_after
+          : [];
+
+        if (beforePts.length >= 2) {
+          L.polyline(beforePts, {
+            pane: 'busRoutePane',
+            renderer: busRouteCanvasRenderer,
+            color: '#60a5fa',
+            weight: 4,
+            opacity: 0.42,
+            interactive: false,
+          }).addTo(busRouteLineLayer);
+        }
+
+        if (afterPts.length >= 2) {
+          L.polyline(afterPts, {
+            pane: 'busRoutePane',
+            renderer: busRouteCanvasRenderer,
+            color: '#1d4ed8',
+            weight: 5,
+            opacity: 0.78,
+            interactive: false,
+          }).addTo(busRouteLineLayer);
+
+          const endPt = afterPts[afterPts.length - 1];
+          L.circleMarker(endPt, {
+            pane: 'busRoutePane',
+            renderer: busRouteCanvasRenderer,
+            radius: 5,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: '#1d4ed8',
+            fillOpacity: 0.95,
+            interactive: false,
+          }).addTo(busRouteLineLayer);
+        }
+      }
+
+      function formatRoutePathText(r) {
+        const origin = (r.origin_stop || '').trim();
+        const via = (r.via_stop || '').trim();
+        const dest = (r.destination_stop || '').trim();
+        if (origin && dest) {
+          if (via && via !== origin && via !== dest) {
+            return `${origin} → ${via} 経由 → ${dest}`;
+          }
+          return `${origin} → ${dest}`;
+        }
+        return dest ? `${dest} 行` : origin || '';
+      }
+
+      function buildRouteChipLabel(r, allRoutes) {
+        const base = r.route_name || r.route_id || r.pattern_id;
+        const sameNameCount = allRoutes.filter(
+          (item) => (item.route_name || item.route_id) === base,
+        ).length;
+        if (sameNameCount <= 1) return base;
+        const hint = r.via_stop || r.destination_stop || '';
+        return hint ? `${base}（${hint}）` : base;
+      }
+
+      function renderRouteInfoSlot(routes) {
+        const slot = stopDetailBody.querySelector('#stopRouteInfoSlot');
+        if (!slot) return;
+
+        activeStopRoutes = Array.isArray(routes) ? routes : [];
+        if (activeStopRoutes.length === 0) {
+          clearBusRouteLine();
+          return;
+        }
+
+        if (
+          selectedRouteIndex < 0 ||
+          selectedRouteIndex >= activeStopRoutes.length
+        ) {
+          selectedRouteIndex = 0;
+        }
+        const activeRoute = activeStopRoutes[selectedRouteIndex];
+        renderBusRouteLine(activeRoute);
+
+        const wrap = document.createDocumentFragment();
+
+        const chipsRow = document.createElement('div');
+        chipsRow.className = 'detail-route-chips';
+        activeStopRoutes.forEach((r, idx) => {
+          const isSelected = idx === selectedRouteIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `detail-route-chip${isSelected ? ' is-active' : ''}`;
+          btn.setAttribute('aria-pressed', String(isSelected));
+          btn.textContent = buildRouteChipLabel(r, activeStopRoutes);
+          btn.addEventListener('click', () => {
+            if (selectedRouteIndex === idx) return;
+            selectedRouteIndex = idx;
+            renderRouteInfoSlot(activeStopRoutes);
+          });
+          chipsRow.append(btn);
+        });
+        wrap.append(chipsRow);
+
+        const pathText = formatRoutePathText(activeRoute);
+        if (pathText) {
+          wrap.append(createLine(pathText, 'detail-route-path'));
+        }
+
+        const remStops = Array.isArray(activeRoute.remaining_stops)
+          ? activeRoute.remaining_stops
+          : [];
+        if (remStops.length > 0) {
+          const details = document.createElement('details');
+          details.className = 'detail-route-stops-details';
+          const summary = document.createElement('summary');
+          summary.textContent = `この先の停車バス停を見る（残り${remStops.length}停）`;
+          const listDiv = document.createElement('div');
+          listDiv.className = 'detail-route-stops-list';
+          listDiv.textContent = remStops.join(' → ');
+          details.append(summary, listDiv);
+          wrap.append(details);
+        } else {
+          wrap.append(
+            createLine('このバス停が終点です', 'detail-route-legend'),
+          );
+        }
+
+        if (
+          (activeRoute.shape_after && activeRoute.shape_after.length >= 2) ||
+          (activeRoute.shape_before && activeRoute.shape_before.length >= 2)
+        ) {
+          wrap.append(
+            createLine(
+              '地図の青線：濃い青＝この先の進行方向 ／ 薄い青＝手前区間',
+              'detail-route-legend',
+            ),
+          );
+        }
+
+        slot.replaceChildren(wrap);
+      }
+
+      async function loadAndRenderStopRoutes(stop) {
+        const reqSeq = ++routeFetchSeq;
+        const pids = Array.isArray(stop.pattern_ids) ? stop.pattern_ids : [];
+        const cacheKey = `${stop.stop_id}|${pids.join(',')}`;
+
+        if (stopRoutesCache.has(cacheKey)) {
+          renderRouteInfoSlot(stopRoutesCache.get(cacheKey));
+          return;
+        }
+
+        try {
+          const params = new URLSearchParams({ stop_id: stop.stop_id });
+          if (pids.length > 0) {
+            params.set('pattern_ids', pids.join(','));
+          }
+          const res = await fetch(`/api/stop-routes?${params.toString()}`, {
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (reqSeq !== routeFetchSeq || selectedStopId !== stop.stop_id) {
+            return;
+          }
+          const routes = Array.isArray(data.routes) ? data.routes : [];
+          stopRoutesCache.set(cacheKey, routes);
+          renderRouteInfoSlot(routes);
+        } catch (err) {
+          console.warn('Failed to load stop routes:', err);
+        }
       }
 
       function clearRouteHighlight() {
@@ -3799,10 +4064,31 @@
         const title = createLine(s.name, 'detail-stop-title');
         nodes.push(badgeRow, title);
 
+        const routeInfoSlot = document.createElement('div');
+        routeInfoSlot.id = 'stopRouteInfoSlot';
+        routeInfoSlot.className = 'detail-route-box';
+        const fallbackRoutes =
+          Array.isArray(s.routes) && s.routes.length > 0
+            ? s.routes.join(' / ')
+            : '';
         const directionText = formatHeadsignsLabel(s.headsigns);
-        if (directionText) {
-          nodes.push(createLine(directionText, 'detail-direction-line'));
+        if (fallbackRoutes || directionText) {
+          if (fallbackRoutes) {
+            routeInfoSlot.append(
+              createLine(fallbackRoutes, 'detail-route-path'),
+            );
+          }
+          if (directionText) {
+            routeInfoSlot.append(
+              createLine(directionText, 'detail-route-legend'),
+            );
+          }
+        } else {
+          routeInfoSlot.append(
+            createLine('路線情報を読み込み中...', 'detail-route-legend'),
+          );
         }
+        nodes.push(routeInfoSlot);
 
         const myStopActions = document.createElement('div');
         myStopActions.className = 'detail-stop-actions';
@@ -3851,7 +4137,6 @@
               'detail-meta-line',
             ),
             createNextArrivalSection(s),
-            createLine(`該当系統: ${s.routes.join(', ')}`, 'detail-meta-line'),
             createLine(
               `半径300m内: 利用可能 ${s.nearby_bikes_300m}台 (${s.nearby_ports_300m}ポート)`,
               'detail-meta-line',
@@ -4088,11 +4373,14 @@
 
         if (resetPort) {
           selectedPortIndex = 0;
+          selectedRouteIndex = 0;
+          clearBusRouteLine();
         }
         selectedStopId = stop.stop_id;
         selectedStopObj = stop;
         usageGuideDismissed = true;
         renderStopDetail(stop);
+        loadAndRenderStopRoutes(stop);
         stopDetailPanel.hidden = false;
         updateUsageGuideVisibility();
 
@@ -4121,7 +4409,11 @@
         selectedStopId = null;
         selectedStopObj = null;
         selectedPortIndex = 0;
+        selectedRouteIndex = 0;
+        activeStopRoutes = [];
+        routeFetchSeq++;
         clearRouteHighlight();
+        clearBusRouteLine();
         stopDetailPanel.hidden = true;
         const realtimePanel = document.getElementById('panel-realtime');
         realtimePanel.classList.remove('has-detail-sheet');

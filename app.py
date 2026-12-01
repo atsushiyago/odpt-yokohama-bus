@@ -58,6 +58,13 @@ STOPS = {}
 ROUTES = {}
 TRIP_TO_ROUTE = {}
 TRIP_HEADSIGN = {}
+TRIP_TO_PATTERN = {}
+PATTERNS = {}
+PATTERN_TO_ROUTE = {}
+PATTERN_TO_SHAPE = {}
+PATTERN_STOP_SEQUENCE = {}
+STOP_TO_PATTERNS = {}
+SHAPES = {}
 STOP_TIMES = {}
 GBFS_INFO_CACHE = {}
 BIKESHARE_CACHE = {"stations": None, "fetched_at": 0.0}
@@ -132,28 +139,102 @@ def load_static_gtfs():
                     or row.get("route_long_name")
                     or rid
                 )
+        if "pattern_jp.txt" in zf.namelist():
+            with zf.open("pattern_jp.txt") as f:
+                for row in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+                    pid = (row.get("jp_pattern_id") or "").strip()
+                    if not pid:
+                        continue
+                    pid = sys.intern(pid)
+                    PATTERNS[pid] = {
+                        "origin_stop": (row.get("origin_stop") or "").strip(),
+                        "via_stop": (row.get("via_stop") or "").strip(),
+                        "destination_stop": (row.get("destination_stop") or "").strip(),
+                    }
+
+        rep_trip_to_pattern = {}
+        rep_pattern_seen = set()
         with zf.open("trips.txt") as f:
             for row in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
                 tid = row.get("trip_id")
                 rid = row.get("route_id")
                 if tid and rid:
                     tid = sys.intern(tid)
+                    rid = sys.intern(rid)
                     TRIP_TO_ROUTE[tid] = rid
                     TRIP_HEADSIGN[tid] = (row.get("trip_headsign") or "").strip()
+                    pid = (row.get("jp_pattern_id") or "").strip()
+                    shid = (row.get("shape_id") or "").strip()
+                    if pid:
+                        pid = sys.intern(pid)
+                        TRIP_TO_PATTERN[tid] = pid
+                        if pid not in PATTERN_TO_ROUTE:
+                            PATTERN_TO_ROUTE[pid] = rid
+                        if shid and pid not in PATTERN_TO_SHAPE:
+                            PATTERN_TO_SHAPE[pid] = sys.intern(shid)
+                        if pid not in rep_pattern_seen:
+                            rep_pattern_seen.add(pid)
+                            rep_trip_to_pattern[tid] = pid
+
+        rep_pattern_stops_raw = {}
         with zf.open("stop_times.txt") as f:
             for row in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
                 tid = row.get("trip_id")
                 sid = row.get("stop_id")
                 if not tid or not sid:
                     continue
+                tid_intern = sys.intern(tid)
+                sid_intern = sys.intern(sid)
+                rep_pid = rep_trip_to_pattern.get(tid_intern)
+                if rep_pid is not None:
+                    try:
+                        seq_num = int(row.get("stop_sequence") or 0)
+                    except ValueError:
+                        seq_num = 0
+                    rep_pattern_stops_raw.setdefault(rep_pid, []).append(
+                        (seq_num, sid_intern)
+                    )
                 secs = parse_gtfs_time_seconds(
                     row.get("arrival_time") or row.get("departure_time") or ""
                 )
                 if secs is None:
                     continue
-                key = (sys.intern(tid), sys.intern(sid))
+                key = (tid_intern, sid_intern)
                 if key not in STOP_TIMES:
                     STOP_TIMES[key] = secs
+
+        for pid, items in rep_pattern_stops_raw.items():
+            items.sort(key=lambda x: x[0])
+            seq_sids = [sid for _, sid in items]
+            PATTERN_STOP_SEQUENCE[pid] = seq_sids
+            seen_for_pid = set()
+            for sid in seq_sids:
+                if sid in seen_for_pid:
+                    continue
+                seen_for_pid.add(sid)
+                STOP_TO_PATTERNS.setdefault(sid, []).append(pid)
+
+        if "shapes.txt" in zf.namelist():
+            shapes_raw = {}
+            with zf.open("shapes.txt") as f:
+                for row in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+                    shid = (row.get("shape_id") or "").strip()
+                    lat_str = row.get("shape_pt_lat")
+                    lon_str = row.get("shape_pt_lon")
+                    if not shid or not lat_str or not lon_str:
+                        continue
+                    try:
+                        seq_num = int(row.get("shape_pt_sequence") or 0)
+                        lat_v = float(lat_str)
+                        lon_v = float(lon_str)
+                    except ValueError:
+                        continue
+                    shapes_raw.setdefault(sys.intern(shid), []).append(
+                        (seq_num, lat_v, lon_v)
+                    )
+            for shid, pts in shapes_raw.items():
+                pts.sort(key=lambda x: x[0])
+                SHAPES[shid] = [(lat_v, lon_v) for _, lat_v, lon_v in pts]
 
 
 @asynccontextmanager
@@ -447,6 +528,8 @@ def get_map_data(
                     **orig_stop,
                     "max_delay_sec": 0,
                     "routes": set(),
+                    "pattern_ids": [],
+                    "_pattern_id_set": set(),
                     "departing_headsigns": set(),
                     "all_headsigns": set(),
                     "delayed_trips": 0,
@@ -457,6 +540,10 @@ def get_map_data(
             if delay > entry["max_delay_sec"]:
                 entry["max_delay_sec"] = delay
             entry["routes"].add(rname)
+            pid = TRIP_TO_PATTERN.get(tid)
+            if pid and pid not in entry["_pattern_id_set"]:
+                entry["_pattern_id_set"].add(pid)
+                entry["pattern_ids"].append(pid)
             clean_hs = headsign.removesuffix("行").strip()
             if clean_hs:
                 entry["all_headsigns"].add(clean_hs)
@@ -691,6 +778,18 @@ def get_map_data(
         ]
         next_arrival = arrivals[0] if arrivals else None
 
+        ordered_pattern_ids = []
+        seen_pids = set()
+        for a in sorted_arrivals:
+            pid = TRIP_TO_PATTERN.get(a["trip_id"])
+            if pid and pid not in seen_pids:
+                seen_pids.add(pid)
+                ordered_pattern_ids.append(pid)
+        for pid in item["pattern_ids"]:
+            if pid not in seen_pids:
+                seen_pids.add(pid)
+                ordered_pattern_ids.append(pid)
+
         delayed_stops.append(
             {
                 "stop_id": sid,
@@ -699,6 +798,7 @@ def get_map_data(
                 "lon": item["lon"],
                 "max_delay_min": round(item["max_delay_sec"] / 60, 1),
                 "routes": sorted(item["routes"]),
+                "pattern_ids": ordered_pattern_ids,
                 "headsigns": headsigns,
                 "delayed_trips": item["delayed_trips"],
                 "next_arrival": next_arrival,
@@ -766,6 +866,7 @@ def get_stop_detail(stop_id: str = Query(..., min_length=1)):
         "category_label": "平常運行",
         "max_delay_min": 0,
         "routes": [],
+        "pattern_ids": STOP_TO_PATTERNS.get(sid, [])[:6],
         "headsigns": [],
         "delayed_trips": 0,
         "next_arrival": None,
@@ -776,6 +877,127 @@ def get_stop_detail(stop_id: str = Query(..., min_length=1)):
         "available_ports_300m": available_ports_300m,
         "comparison_trip": None,
         "downstream_comparisons": [],
+    }
+
+
+def split_shape_at_stop(
+    pts: list[tuple[float, float]],
+    stop_lat: float,
+    stop_lon: float,
+    stop_ratio: float | None = None,
+) -> tuple[list[list[float]], list[list[float]]]:
+    """路線形状を選択中バス停の最寄り頂点で手前側と進行方向側に分割する。"""
+    n = len(pts)
+    if n < 2:
+        coords = [[round(lat, 5), round(lon, 5)] for lat, lon in pts]
+        return [], coords
+
+    dists = [haversine_m(stop_lat, stop_lon, lat, lon) for lat, lon in pts]
+    min_d = min(dists)
+    threshold = max(min_d + 35.0, min_d * 1.4)
+    candidates = [i for i, d in enumerate(dists) if d <= threshold]
+
+    if stop_ratio is not None and len(candidates) > 1:
+        denom = max(1, n - 1)
+        split_idx = min(candidates, key=lambda i: abs((i / denom) - stop_ratio))
+    else:
+        split_idx = min(candidates, key=lambda i: dists[i])
+
+    before = [[round(lat, 5), round(lon, 5)] for lat, lon in pts[: split_idx + 1]]
+    after = [[round(lat, 5), round(lon, 5)] for lat, lon in pts[split_idx:]]
+    return before, after
+
+
+@app.get("/api/stop-routes")
+def get_stop_routes(
+    stop_id: str = Query(..., min_length=1),
+    pattern_ids: str = Query("", description="カンマ区切りの jp_pattern_id リスト"),
+):
+    """選択バス停の系統パターン詳細（起点・経由・終点、この先の停車バス停、分割ルート形状）を返す。"""
+    if not STOPS:
+        load_static_gtfs()
+
+    sid = stop_id.strip()
+    if sid not in STOPS:
+        raise HTTPException(status_code=404, detail="Stop not found")
+
+    st_info = STOPS[sid]
+    requested_pids = [p.strip() for p in pattern_ids.split(",") if p.strip()]
+    if not requested_pids:
+        requested_pids = list(STOP_TO_PATTERNS.get(sid, []))
+
+    seen_pids = set()
+    selected_pids = []
+    for pid in requested_pids:
+        if pid in seen_pids:
+            continue
+        if pid not in PATTERNS and pid not in PATTERN_STOP_SEQUENCE:
+            continue
+        seen_pids.add(pid)
+        selected_pids.append(pid)
+        if len(selected_pids) >= 8:
+            break
+
+    route_entries = []
+    for pid in selected_pids:
+        rid = PATTERN_TO_ROUTE.get(pid, "")
+        route_name = ROUTES.get(rid, rid or pid)
+        pat_meta = PATTERNS.get(pid, {})
+        seq_sids = PATTERN_STOP_SEQUENCE.get(pid, [])
+
+        stop_idx = None
+        for idx_s, s_item in enumerate(seq_sids):
+            if s_item == sid:
+                stop_idx = idx_s
+                break
+
+        remaining_stops = []
+        stop_ratio = None
+        if stop_idx is not None:
+            if len(seq_sids) > 1:
+                stop_ratio = stop_idx / (len(seq_sids) - 1)
+            remaining_stops = [
+                STOPS[next_sid]["name"]
+                for next_sid in seq_sids[stop_idx + 1 :]
+                if next_sid in STOPS
+            ]
+
+        shid = PATTERN_TO_SHAPE.get(pid)
+        pts = SHAPES.get(shid, []) if shid else []
+        if pts:
+            shape_before, shape_after = split_shape_at_stop(
+                pts, st_info["lat"], st_info["lon"], stop_ratio
+            )
+        else:
+            shape_before, shape_after = [], []
+
+        origin_stop = pat_meta.get("origin_stop") or (
+            STOPS[seq_sids[0]]["name"] if seq_sids and seq_sids[0] in STOPS else ""
+        )
+        destination_stop = pat_meta.get("destination_stop") or (
+            STOPS[seq_sids[-1]]["name"] if seq_sids and seq_sids[-1] in STOPS else ""
+        )
+        via_stop = pat_meta.get("via_stop") or ""
+
+        route_entries.append(
+            {
+                "pattern_id": pid,
+                "route_id": rid,
+                "route_name": route_name,
+                "origin_stop": origin_stop,
+                "via_stop": via_stop,
+                "destination_stop": destination_stop,
+                "remaining_stops": remaining_stops,
+                "remaining_count": len(remaining_stops),
+                "shape_before": shape_before,
+                "shape_after": shape_after,
+            }
+        )
+
+    return {
+        "stop_id": sid,
+        "stop_name": st_info["name"],
+        "routes": route_entries,
     }
 
 
