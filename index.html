@@ -1703,7 +1703,8 @@
       }
       .analysis-table {
         width: 100%;
-        min-inline-size: 600px;
+        min-inline-size: 720px;
+        table-layout: fixed;
         border-collapse: collapse;
         font-size: 12.5px;
         white-space: nowrap;
@@ -1759,12 +1760,43 @@
       }
       .analysis-table th:first-child,
       .analysis-table td:first-child {
+        width: 22%;
         text-align: left;
         position: sticky;
         left: 0;
         background: #ffffff;
         font-weight: 700;
         color: #0f172a;
+      }
+      .analysis-table th:nth-child(2),
+      .analysis-table td:nth-child(2) {
+        width: 11%;
+      }
+      .analysis-table th:nth-child(3),
+      .analysis-table td:nth-child(3) {
+        width: 11%;
+      }
+      .analysis-table th:nth-child(4),
+      .analysis-table td:nth-child(4) {
+        width: 13%;
+      }
+      .analysis-table th:nth-child(5),
+      .analysis-table td:nth-child(5) {
+        width: 13%;
+      }
+      .analysis-table th:nth-child(6),
+      .analysis-table td:nth-child(6) {
+        width: 13%;
+      }
+      .analysis-table th:nth-child(7),
+      .analysis-table td:nth-child(7) {
+        width: 17%;
+      }
+      .analysis-table tbody th:first-child,
+      .analysis-table td:first-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
       }
       .analysis-table thead th {
         background: #f8fafc;
