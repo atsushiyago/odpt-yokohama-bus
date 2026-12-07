@@ -1104,3 +1104,42 @@ def get_analysis_summary():
         ANALYSIS_CACHE["data"] = payload
         ANALYSIS_CACHE["fetched_at"] = time.monotonic()
     return payload
+
+
+STOP_CLUSTERS_PATH = BASE_DIR / "stop_clusters.json"
+STOP_CLUSTERS_CACHE = {"mtime": 0.0, "data": None}
+STOP_CLUSTERS_CACHE_LOCK = threading.Lock()
+
+
+@app.get("/api/stop-clusters")
+def get_stop_clusters():
+    """バス停クラスタ分析データ（stop_clusters.json）を mtime キャッシュ付きで返す。"""
+    if not STOP_CLUSTERS_PATH.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="stop_clusters.json not found",
+        )
+
+    try:
+        mtime = STOP_CLUSTERS_PATH.stat().st_mtime
+        with STOP_CLUSTERS_CACHE_LOCK:
+            if (
+                STOP_CLUSTERS_CACHE["data"] is not None
+                and STOP_CLUSTERS_CACHE["mtime"] == mtime
+            ):
+                return STOP_CLUSTERS_CACHE["data"]
+
+        payload = json.loads(STOP_CLUSTERS_PATH.read_text(encoding="utf-8"))
+        if not isinstance(payload, list):
+            raise ValueError("stop_clusters.json must be a JSON array")
+
+        with STOP_CLUSTERS_CACHE_LOCK:
+            STOP_CLUSTERS_CACHE["mtime"] = mtime
+            STOP_CLUSTERS_CACHE["data"] = payload
+        return payload
+    except (OSError, ValueError) as exc:
+        logger.warning("Failed to read stop_clusters.json: %s", exc)
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to load stop_clusters.json",
+        ) from exc

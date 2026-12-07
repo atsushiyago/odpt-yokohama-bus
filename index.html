@@ -1694,6 +1694,120 @@
         height: 320px;
       }
 
+      /* バス停クラスタ分析（4類型） */
+      .cluster-controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        margin-bottom: 10px;
+      }
+      .cluster-filter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .cluster-chip-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-block-size: 32px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #1e293b;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.12s ease, opacity 0.12s ease;
+      }
+      .cluster-chip-btn:hover {
+        background: #f8fafc;
+      }
+      .cluster-chip-btn[aria-pressed="true"] {
+        border-color: var(--cluster-border, #334155);
+        background: var(--cluster-bg, #f1f5f9);
+        color: #0f172a;
+      }
+      .cluster-chip-btn[aria-pressed="false"] {
+        opacity: 0.45;
+        background: #f8fafc;
+        color: #64748b;
+      }
+      .cluster-chip-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1.5px solid var(--cluster-border, #334155);
+        background: var(--cluster-fill, #94a3b8);
+        flex-shrink: 0;
+      }
+      .cluster-chip-count {
+        font-size: 11px;
+        font-weight: 500;
+        color: #475569;
+      }
+      .cluster-action-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .cluster-reset-btn {
+        min-block-size: 30px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cluster-reset-btn:hover {
+        background: #f1f5f9;
+      }
+      .cluster-count-summary {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+      }
+      .cluster-map-wrap {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #e2e8f0;
+      }
+      #clusterMap {
+        width: 100%;
+        height: 480px;
+      }
+      .cluster-popup-badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 4px;
+        border: 1px solid var(--cluster-border, #334155);
+        background: var(--cluster-bg, #f1f5f9);
+        color: #0f172a;
+      }
+      @media (max-width: 768px) {
+        #clusterMap {
+          height: 360px;
+        }
+      }
+      @media (pointer: coarse) {
+        .cluster-chip-btn,
+        .cluster-reset-btn {
+          min-block-size: 40px;
+        }
+      }
+
       /* 系統別比較テーブル */
       .analysis-table-wrap {
         overflow-x: auto;
@@ -3254,6 +3368,60 @@
               </div>
             </section>
           </div>
+
+          <!-- (5) バス停クラスタ分析（4類型） -->
+          <section
+            id="clusterAnalysisSection"
+            class="analysis-card"
+            aria-labelledby="cluster-map-title"
+          >
+            <div class="analysis-section-header">
+              <h2 id="cluster-map-title" class="analysis-section-title">
+                バス停クラスタ分析（4類型）
+              </h2>
+            </div>
+            <p class="analysis-section-note">
+              全バス停を遅延傾向とシェアサイクル代替状況から類型化した分布マップです。クラスタチップをクリックすると表示のON/OFFを切り替えられます。
+            </p>
+            <div
+              id="clusterStatusMsg"
+              class="analysis-status-msg"
+              aria-live="polite"
+            >
+              クラスタデータを読み込み中...
+            </div>
+            <div id="clusterMapContent" hidden>
+              <div class="cluster-controls-row">
+                <div
+                  id="clusterFilterChips"
+                  class="cluster-filter-chips"
+                  role="group"
+                  aria-label="クラスタ表示フィルタ"
+                ></div>
+                <div class="cluster-action-group">
+                  <span
+                    id="clusterCountSummary"
+                    class="cluster-count-summary"
+                    aria-live="polite"
+                  ></span>
+                  <button
+                    id="clusterSelectAllBtn"
+                    type="button"
+                    class="cluster-reset-btn"
+                  >
+                    すべて表示
+                  </button>
+                </div>
+              </div>
+              <div class="cluster-map-wrap">
+                <div
+                  id="clusterMap"
+                  role="application"
+                  aria-label="バス停クラスタ分析マップ"
+                ></div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </section>
@@ -5896,9 +6064,301 @@
           if (analysisMap) {
             analysisMap.invalidateSize();
           }
+          if (clusterMap) {
+            clusterMap.invalidateSize();
+          }
           if (hourlyChartInstance) {
             hourlyChartInstance.resize();
           }
+        });
+      }
+
+      // ===== (5) バス停クラスタ分析（4類型） =====
+      const CLUSTER_STYLE_MAP = {
+        1: {
+          fill: '#94a3b8',
+          border: '#475569',
+          bg: '#f1f5f9',
+          drawOrder: 1,
+        },
+        2: {
+          fill: '#16a34a',
+          border: '#14532d',
+          bg: '#dcfce7',
+          drawOrder: 2,
+        },
+        3: {
+          fill: '#dc2626',
+          border: '#7f1d1d',
+          bg: '#fee2e2',
+          drawOrder: 4,
+        },
+        4: {
+          fill: '#8e24aa',
+          border: '#4a148c',
+          bg: '#f3e8ff',
+          drawOrder: 3,
+        },
+      };
+      const CLUSTER_FALLBACK_STYLE = {
+        fill: '#2563eb',
+        border: '#1e3a8a',
+        bg: '#dbeafe',
+        drawOrder: 5,
+      };
+
+      const clusterStatusMsg = document.getElementById('clusterStatusMsg');
+      const clusterMapContent = document.getElementById('clusterMapContent');
+      const clusterFilterChipsEl = document.getElementById(
+        'clusterFilterChips',
+      );
+      const clusterCountSummaryEl = document.getElementById(
+        'clusterCountSummary',
+      );
+      const clusterSelectAllBtn = document.getElementById(
+        'clusterSelectAllBtn',
+      );
+
+      let stopClustersData = null;
+      let stopClustersLoading = false;
+      let clusterMap = null;
+      let clusterMarkerLayer = null;
+      let clusterMetaList = [];
+      const activeClusterIds = new Set();
+
+      function getClusterStyle(clusterId) {
+        return CLUSTER_STYLE_MAP[clusterId] || CLUSTER_FALLBACK_STYLE;
+      }
+
+      function formatDelaySecondsText(secVal) {
+        if (typeof secVal !== 'number' || Number.isNaN(secVal)) return '—';
+        const roundedSec = Math.round(secVal);
+        if (roundedSec >= 60) {
+          const mins = Math.floor(roundedSec / 60);
+          const remSecs = roundedSec % 60;
+          return `${mins}分${remSecs}秒（${secVal.toFixed(1)}秒）`;
+        }
+        return `${secVal.toFixed(1)}秒`;
+      }
+
+      function formatClusterPortCount(val) {
+        if (typeof val !== 'number' || Number.isNaN(val)) return '—';
+        return Number.isInteger(val) ? `${val}件` : `${val.toFixed(1)}件`;
+      }
+
+      function formatClusterPct(val) {
+        if (typeof val !== 'number' || Number.isNaN(val)) return '—';
+        return `${val.toFixed(1)}%`;
+      }
+
+      function ensureClusterMap() {
+        if (clusterMap) return;
+        clusterMap = createInteractiveMap(
+          'clusterMap',
+          [35.4658, 139.6223],
+          12,
+        );
+        clusterMarkerLayer = L.layerGroup().addTo(clusterMap);
+      }
+
+      function createClusterStopPopup(item) {
+        const style = getClusterStyle(item.cluster_id);
+        const wrap = document.createElement('div');
+
+        const badge = document.createElement('span');
+        badge.className = 'cluster-popup-badge';
+        badge.style.setProperty('--cluster-border', style.border);
+        badge.style.setProperty('--cluster-bg', style.bg);
+        badge.textContent = item.cluster_label || `クラスタ ${item.cluster_id}`;
+
+        const title = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = item.stop_name || item.stop_id || '名称不明';
+        title.append(strong);
+
+        wrap.append(
+          badge,
+          title,
+          createLine(`平均遅延: ${formatDelaySecondsText(item.avg_delay_sec)}`),
+          createLine(
+            `5分以上遅延率: ${formatClusterPct(item.delay_5m_rate_pct)}`,
+          ),
+          createLine(
+            `周辺ポート数: ${formatClusterPortCount(item.nearby_port_total)}`,
+          ),
+          createLine(
+            `シェアサイクル枯渇率: ${formatClusterPct(item.bike_empty_rate_pct)}`,
+          ),
+        );
+        return wrap;
+      }
+
+      function renderClusterFilterChips() {
+        const total = Array.isArray(stopClustersData)
+          ? stopClustersData.length
+          : 0;
+        const frag = document.createDocumentFragment();
+
+        clusterMetaList.forEach((meta) => {
+          const style = getClusterStyle(meta.cluster_id);
+          const isActive = activeClusterIds.has(meta.cluster_id);
+          const pct =
+            total > 0 ? ((meta.count / total) * 100).toFixed(1) : '0.0';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cluster-chip-btn';
+          btn.dataset.clusterId = String(meta.cluster_id);
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.style.setProperty('--cluster-fill', style.fill);
+          btn.style.setProperty('--cluster-border', style.border);
+          btn.style.setProperty('--cluster-bg', style.bg);
+
+          const dot = document.createElement('span');
+          dot.className = 'cluster-chip-dot';
+          dot.setAttribute('aria-hidden', 'true');
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = meta.cluster_label;
+
+          const countSpan = document.createElement('span');
+          countSpan.className = 'cluster-chip-count';
+          countSpan.textContent = `${meta.count.toLocaleString('ja-JP')}件 (${pct}%)`;
+
+          btn.append(dot, labelSpan, countSpan);
+          btn.addEventListener('click', () => {
+            if (activeClusterIds.has(meta.cluster_id)) {
+              activeClusterIds.delete(meta.cluster_id);
+            } else {
+              activeClusterIds.add(meta.cluster_id);
+            }
+            renderClusterFilterChips();
+            renderClusterMapMarkers();
+          });
+          frag.append(btn);
+        });
+
+        clusterFilterChipsEl.replaceChildren(frag);
+      }
+
+      function renderClusterMapMarkers({ fitBounds = false } = {}) {
+        if (!Array.isArray(stopClustersData)) return;
+        ensureClusterMap();
+        clusterMarkerLayer.clearLayers();
+
+        const visibleItems = stopClustersData
+          .filter((item) => activeClusterIds.has(item.cluster_id))
+          .sort(
+            (a, b) =>
+              getClusterStyle(a.cluster_id).drawOrder -
+              getClusterStyle(b.cluster_id).drawOrder,
+          );
+
+        const radius = isTouchViewport ? 5.5 : 5;
+        const boundsPoints = [];
+        visibleItems.forEach((item) => {
+          if (typeof item.lat !== 'number' || typeof item.lon !== 'number') {
+            return;
+          }
+          const style = getClusterStyle(item.cluster_id);
+          const marker = L.circleMarker([item.lat, item.lon], {
+            radius,
+            color: style.border,
+            weight: 1.2,
+            fillColor: style.fill,
+            fillOpacity: 0.85,
+          }).bindPopup(createClusterStopPopup(item));
+          marker.addTo(clusterMarkerLayer);
+          boundsPoints.push([item.lat, item.lon]);
+        });
+
+        clusterCountSummaryEl.textContent = `表示中: ${visibleItems.length.toLocaleString('ja-JP')} / ${stopClustersData.length.toLocaleString('ja-JP')} バス停`;
+
+        if (fitBounds && boundsPoints.length > 0) {
+          clusterMap.fitBounds(L.latLngBounds(boundsPoints), {
+            padding: [24, 24],
+            maxZoom: 13,
+          });
+        }
+      }
+
+      function initializeStopClustersView(items, { resetFilters = true } = {}) {
+        stopClustersData = items;
+        const metaMap = new Map();
+        items.forEach((item) => {
+          const cid = item.cluster_id;
+          if (!metaMap.has(cid)) {
+            metaMap.set(cid, {
+              cluster_id: cid,
+              cluster_label: item.cluster_label || `クラスタ ${cid}`,
+              count: 0,
+            });
+          }
+          metaMap.get(cid).count += 1;
+        });
+
+        clusterMetaList = Array.from(metaMap.values()).sort(
+          (a, b) => a.cluster_id - b.cluster_id,
+        );
+
+        if (resetFilters || activeClusterIds.size === 0) {
+          activeClusterIds.clear();
+          clusterMetaList.forEach((m) => activeClusterIds.add(m.cluster_id));
+        }
+
+        clusterStatusMsg.hidden = true;
+        clusterMapContent.hidden = false;
+        renderClusterFilterChips();
+        renderClusterMapMarkers({ fitBounds: true });
+
+        requestAnimationFrame(() => {
+          if (clusterMap) clusterMap.invalidateSize();
+        });
+      }
+
+      async function loadStopClustersData(forceReload = false) {
+        if (stopClustersLoading) return;
+        if (stopClustersData && !forceReload) {
+          requestAnimationFrame(() => {
+            if (clusterMap) clusterMap.invalidateSize();
+          });
+          return;
+        }
+
+        stopClustersLoading = true;
+        clusterStatusMsg.classList.remove('is-error');
+        clusterStatusMsg.hidden = false;
+        clusterStatusMsg.textContent = 'クラスタデータを読み込み中...';
+        if (!stopClustersData) {
+          clusterMapContent.hidden = true;
+        }
+
+        try {
+          const res = await fetch('/api/stop-clusters', {
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const items = await res.json();
+          if (!Array.isArray(items)) {
+            throw new Error('クラスタデータの形式が不正です');
+          }
+          initializeStopClustersView(items, { resetFilters: !stopClustersData });
+        } catch (err) {
+          clusterStatusMsg.classList.add('is-error');
+          clusterStatusMsg.hidden = false;
+          clusterStatusMsg.textContent = `クラスタデータの取得に失敗しました: ${err.message}`;
+        } finally {
+          stopClustersLoading = false;
+        }
+      }
+
+      if (clusterSelectAllBtn) {
+        clusterSelectAllBtn.addEventListener('click', () => {
+          clusterMetaList.forEach((m) => activeClusterIds.add(m.cluster_id));
+          renderClusterFilterChips();
+          renderClusterMapMarkers();
         });
       }
 
@@ -5907,6 +6367,7 @@
         if (analysisData && !forceReload) {
           requestAnimationFrame(() => {
             if (analysisMap) analysisMap.invalidateSize();
+            if (clusterMap) clusterMap.invalidateSize();
             if (hourlyChartInstance) hourlyChartInstance.resize();
           });
           return;
@@ -5953,6 +6414,7 @@
           panelAnalysisEl.hidden = false;
           panelAnalysisEl.setAttribute('tabindex', '0');
           loadAnalysisData(false);
+          loadStopClustersData(false);
         } else {
           panelAnalysisEl.hidden = true;
           panelAnalysisEl.removeAttribute('tabindex');
@@ -6023,7 +6485,10 @@
         });
       }
 
-      analysisReloadBtn.addEventListener('click', () => loadAnalysisData(true));
+      analysisReloadBtn.addEventListener('click', () => {
+        loadAnalysisData(true);
+        loadStopClustersData(true);
+      });
     </script>
     <script type="module">
       if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
