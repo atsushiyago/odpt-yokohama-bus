@@ -78,6 +78,222 @@
         cursor: pointer;
         white-space: nowrap;
       }
+      /* ヘッダー中央：バス停名検索 */
+      .stop-search-wrap {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        width: min(340px, 42vw);
+        min-width: 200px;
+      }
+      @media (min-width: 769px) and (max-width: 960px) {
+        .stop-search-wrap {
+          position: relative;
+          left: auto;
+          top: auto;
+          transform: none;
+          margin: 0 0 0 auto;
+        }
+      }
+      .stop-search-input-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+      }
+      .stop-search-icon {
+        position: absolute;
+        left: 9px;
+        width: 14px;
+        height: 14px;
+        color: #64748b;
+        pointer-events: none;
+      }
+      .stop-search-input {
+        width: 100%;
+        height: 29px;
+        padding: 0 28px 0 28px;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: inherit;
+        font-size: 12.5px;
+        box-sizing: border-box;
+      }
+      .stop-search-input:focus {
+        outline: 2px solid #93c5fd;
+        border-color: #2563eb;
+        background: #ffffff;
+      }
+      .stop-search-input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      .stop-search-clear-btn {
+        position: absolute;
+        right: 4px;
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .stop-search-clear-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      .stop-search-clear-btn[hidden] {
+        display: none;
+      }
+      .stop-search-results {
+        position: absolute;
+        top: calc(100% + 5px);
+        left: 0;
+        right: 0;
+        z-index: 1400;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+        max-height: 360px;
+        overflow-y: auto;
+        padding: 4px;
+        list-style: none;
+        margin: 0;
+      }
+      .stop-search-results[hidden] {
+        display: none;
+      }
+      .stop-search-item-btn {
+        width: 100%;
+        text-align: left;
+        border: none;
+        background: transparent;
+        padding: 7px 9px;
+        border-radius: 7px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-family: inherit;
+      }
+      .stop-search-item-btn:hover,
+      .stop-search-item-btn.is-active {
+        background: #eff6ff;
+      }
+      .stop-search-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .stop-search-item-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+      .stop-search-item-meta {
+        font-size: 11px;
+        color: #475569;
+        line-height: 1.35;
+      }
+      .stop-search-delay-badge {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .stop-search-delay-badge.is-avoidable {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+      }
+      .stop-search-delay-badge.is-out_of_stock {
+        background: #f3e8ff;
+        color: #6b21a8;
+        border: 1px solid #d8b4fe;
+      }
+      .stop-search-delay-badge.is-no_port {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+      }
+      .stop-search-empty {
+        padding: 10px;
+        font-size: 12px;
+        color: #64748b;
+        text-align: center;
+      }
+      .mobile-search-toggle-btn {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        margin-left: auto;
+        align-self: center;
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #f8fafc;
+        color: #334155;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .mobile-search-toggle-btn[aria-expanded="true"] {
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+      }
+      @media (max-width: 768px) {
+        .mobile-search-toggle-btn {
+          display: inline-flex;
+        }
+        .stop-search-wrap {
+          display: none;
+          position: fixed;
+          top: var(--tab-bar-height);
+          left: 0;
+          right: 0;
+          transform: none;
+          width: auto;
+          min-width: 0;
+          margin: 0;
+          padding: 8px 12px;
+          background: #ffffff;
+          border-bottom: 1px solid #cbd5e1;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+          z-index: 1250;
+          box-sizing: border-box;
+        }
+        .app-tab-header.is-mobile-search-open .stop-search-wrap {
+          display: flex;
+        }
+        .stop-search-input {
+          height: 36px;
+          font-size: 14px;
+        }
+        .stop-search-results {
+          top: calc(100% + 4px);
+          max-height: 55dvh;
+        }
+      }
       .app-tab-btn:hover {
         color: #0f172a;
         background: #f8fafc;
@@ -2609,7 +2825,7 @@
     </style>
   </head>
   <body>
-    <header class="app-tab-header">
+    <header id="appTabHeader" class="app-tab-header">
       <div
         class="app-tablist"
         role="tablist"
@@ -2636,6 +2852,76 @@
           データ分析
         </button>
       </div>
+
+      <div id="stopSearchWrap" class="stop-search-wrap" role="search">
+        <div class="stop-search-input-box">
+          <svg
+            class="stop-search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="stopSearchInput"
+            class="stop-search-input"
+            type="search"
+            placeholder="バス停名・かなで検索（例: ほんもく）"
+            autocomplete="off"
+            aria-label="バス停名またはかなで検索"
+            aria-autocomplete="list"
+            aria-controls="stopSearchResults"
+            aria-expanded="false"
+          />
+          <button
+            id="stopSearchClearBtn"
+            class="stop-search-clear-btn"
+            type="button"
+            aria-label="検索をクリア"
+            hidden
+          >
+            ×
+          </button>
+        </div>
+        <ul
+          id="stopSearchResults"
+          class="stop-search-results"
+          role="listbox"
+          aria-label="バス停の検索候補"
+          hidden
+        ></ul>
+      </div>
+
+      <button
+        id="mobileSearchToggleBtn"
+        class="mobile-search-toggle-btn"
+        type="button"
+        aria-controls="stopSearchWrap"
+        aria-expanded="false"
+        aria-label="バス停を検索"
+      >
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <span>検索</span>
+      </button>
     </header>
 
     <section
@@ -4653,13 +4939,10 @@
         map.fitBounds(bounds, {
           paddingTopLeft,
           paddingBottomRight,
-          maxZoom: 16,
+          maxZoom: Math.max(16, minZoom || 0),
           animate: !reducedMotion,
           duration: 0.45,
         });
-        if (minZoom > 0 && map.getZoom() < minZoom) {
-          map.setZoom(minZoom, { animate: !reducedMotion });
-        }
       }
 
       const usageGuideCard = document.getElementById('usageGuideCard');
@@ -6659,6 +6942,265 @@
       analysisReloadBtn.addEventListener('click', () => {
         loadAnalysisData(true);
         loadStopClustersData(true);
+      });
+
+      // ===== ヘッダー：全バス停インクリメンタル検索 =====
+      const appTabHeader = document.getElementById('appTabHeader');
+      const stopSearchWrap = document.getElementById('stopSearchWrap');
+      const stopSearchInput = document.getElementById('stopSearchInput');
+      const stopSearchClearBtn = document.getElementById('stopSearchClearBtn');
+      const stopSearchResultsEl = document.getElementById('stopSearchResults');
+      const mobileSearchToggleBtn = document.getElementById(
+        'mobileSearchToggleBtn',
+      );
+
+      let stopSearchTimer = null;
+      let stopSearchSeq = 0;
+      let stopSearchItems = [];
+      let stopSearchActiveIdx = -1;
+      let isStopSearchComposing = false;
+      let lastCompositionEndAt = 0;
+
+      function setMobileSearchOpen(open) {
+        if (!appTabHeader || !mobileSearchToggleBtn) return;
+        appTabHeader.classList.toggle('is-mobile-search-open', open);
+        mobileSearchToggleBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          setMobileSettingsOpen(false);
+          requestAnimationFrame(() => stopSearchInput.focus());
+        } else {
+          hideStopSearchResults();
+        }
+      }
+
+      function hideStopSearchResults() {
+        stopSearchResultsEl.hidden = true;
+        stopSearchInput.setAttribute('aria-expanded', 'false');
+        stopSearchActiveIdx = -1;
+      }
+
+      function updateStopSearchActiveHighlight() {
+        const btns = stopSearchResultsEl.querySelectorAll(
+          '.stop-search-item-btn',
+        );
+        btns.forEach((b, i) => {
+          const active = i === stopSearchActiveIdx;
+          b.classList.toggle('is-active', active);
+          if (active) {
+            b.scrollIntoView({ block: 'nearest' });
+          }
+        });
+      }
+
+      async function handleSelectSearchedStop(item) {
+        if (!item || !item.stop_id) return;
+        hideStopSearchResults();
+        setMobileSearchOpen(false);
+        stopSearchInput.value = item.name;
+        stopSearchClearBtn.hidden = false;
+
+        if (!panelAnalysisEl.hidden) {
+          activateTab(tabRealtimeBtn);
+        }
+        await selectStopById(item.stop_id, { moveMap: true, minZoom: 16 });
+        requestAnimationFrame(() => {
+          map.invalidateSize();
+        });
+      }
+
+      function renderStopSearchResults(items) {
+        const delayedMap = new Map(
+          (cachedData?.delayed_stops || []).map((s) => [s.stop_id, s]),
+        );
+
+        const sorted = [...items].sort((a, b) => {
+          const da = delayedMap.has(a.stop_id) ? 0 : 1;
+          const db = delayedMap.has(b.stop_id) ? 0 : 1;
+          return da - db;
+        });
+        stopSearchItems = sorted;
+        stopSearchActiveIdx = -1;
+
+        if (sorted.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'stop-search-empty';
+          li.textContent = '該当するバス停が見つかりません';
+          stopSearchResultsEl.replaceChildren(li);
+          stopSearchResultsEl.hidden = false;
+          stopSearchInput.setAttribute('aria-expanded', 'true');
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        sorted.forEach((item) => {
+          const li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stop-search-item-btn';
+
+          const top = document.createElement('div');
+          top.className = 'stop-search-item-top';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'stop-search-item-name';
+          nameSpan.textContent = item.name;
+          top.append(nameSpan);
+
+          const delayedInfo = delayedMap.get(item.stop_id);
+          if (delayedInfo) {
+            const badge = document.createElement('span');
+            badge.className = `stop-search-delay-badge is-${delayedInfo.category || 'no_port'}`;
+            badge.textContent = `遅延 +${Math.round(delayedInfo.max_delay_min)}分`;
+            top.append(badge);
+          }
+
+          btn.append(top);
+
+          const routePart =
+            Array.isArray(item.routes) && item.routes.length > 0
+              ? item.routes.join('・')
+              : '';
+          const hsPart =
+            Array.isArray(item.headsigns) && item.headsigns.length > 0
+              ? `${item.headsigns.join(' / ')} 方面`
+              : '';
+          const metaText = [routePart, hsPart].filter(Boolean).join(' ｜ ');
+          if (metaText) {
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'stop-search-item-meta';
+            metaDiv.textContent = metaText;
+            btn.append(metaDiv);
+          }
+
+          btn.addEventListener('click', () => handleSelectSearchedStop(item));
+          li.append(btn);
+          frag.append(li);
+        });
+
+        stopSearchResultsEl.replaceChildren(frag);
+        stopSearchResultsEl.hidden = false;
+        stopSearchInput.setAttribute('aria-expanded', 'true');
+      }
+
+      async function executeStopSearch(rawQuery) {
+        const q = (rawQuery || '').trim();
+        if (!q) {
+          hideStopSearchResults();
+          return;
+        }
+        const seq = ++stopSearchSeq;
+        try {
+          const params = new URLSearchParams({ q, limit: '15' });
+          const res = await fetch(`/api/stops/search?${params.toString()}`, {
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (seq !== stopSearchSeq) return;
+          renderStopSearchResults(
+            Array.isArray(data.results) ? data.results : [],
+          );
+        } catch (err) {
+          console.warn('Stop search failed:', err);
+        }
+      }
+
+      stopSearchInput.addEventListener('compositionstart', () => {
+        isStopSearchComposing = true;
+      });
+
+      stopSearchInput.addEventListener('compositionend', () => {
+        isStopSearchComposing = false;
+        lastCompositionEndAt = Date.now();
+        const val = stopSearchInput.value;
+        stopSearchClearBtn.hidden = val.length === 0;
+        if (stopSearchTimer) clearTimeout(stopSearchTimer);
+        if (val.trim()) {
+          executeStopSearch(val);
+        } else {
+          hideStopSearchResults();
+        }
+      });
+
+      stopSearchInput.addEventListener('input', () => {
+        const val = stopSearchInput.value;
+        stopSearchClearBtn.hidden = val.length === 0;
+        if (stopSearchTimer) clearTimeout(stopSearchTimer);
+        if (!val.trim()) {
+          hideStopSearchResults();
+          return;
+        }
+        stopSearchTimer = setTimeout(() => executeStopSearch(val), 150);
+      });
+
+      stopSearchInput.addEventListener('focus', () => {
+        if (stopSearchInput.value.trim()) {
+          executeStopSearch(stopSearchInput.value);
+        }
+      });
+
+      stopSearchInput.addEventListener('keydown', (e) => {
+        if (
+          e.isComposing ||
+          isStopSearchComposing ||
+          e.keyCode === 229 ||
+          (e.key === 'Enter' && Date.now() - lastCompositionEndAt < 120)
+        ) {
+          return;
+        }
+        if (e.key === 'Escape') {
+          hideStopSearchResults();
+          if (window.innerWidth <= 768) setMobileSearchOpen(false);
+          stopSearchInput.blur();
+          return;
+        }
+        if (stopSearchResultsEl.hidden || stopSearchItems.length === 0) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          stopSearchActiveIdx =
+            (stopSearchActiveIdx + 1) % stopSearchItems.length;
+          updateStopSearchActiveHighlight();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          stopSearchActiveIdx =
+            (stopSearchActiveIdx - 1 + stopSearchItems.length) %
+            stopSearchItems.length;
+          updateStopSearchActiveHighlight();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const target =
+            stopSearchItems[
+              stopSearchActiveIdx >= 0 ? stopSearchActiveIdx : 0
+            ];
+          if (target) handleSelectSearchedStop(target);
+        }
+      });
+
+      stopSearchClearBtn.addEventListener('click', () => {
+        stopSearchInput.value = '';
+        stopSearchClearBtn.hidden = true;
+        hideStopSearchResults();
+        stopSearchInput.focus();
+      });
+
+      if (mobileSearchToggleBtn) {
+        mobileSearchToggleBtn.addEventListener('click', () => {
+          const isOpen = appTabHeader.classList.contains(
+            'is-mobile-search-open',
+          );
+          setMobileSearchOpen(!isOpen);
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (
+          !stopSearchWrap.contains(e.target) &&
+          e.target !== mobileSearchToggleBtn &&
+          !mobileSearchToggleBtn?.contains(e.target)
+        ) {
+          hideStopSearchResults();
+        }
       });
     </script>
     <script type="module">

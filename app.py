@@ -8,6 +8,7 @@ import os
 import sys
 import threading
 import time
+import unicodedata
 import zipfile
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -69,11 +70,28 @@ STOP_TO_PATTERNS = {}
 SHAPES = {}
 SHAPE_ELEVATIONS = {}
 STOP_SLOPE_CACHE = {}
+STOP_NAME_KANA = {}
+STOP_SEARCH_INDEX = []
 STOP_TIMES = {}
 GBFS_INFO_CACHE = {}
 BIKESHARE_CACHE = {"stations": None, "fetched_at": 0.0}
 BIKESHARE_CACHE_TTL_SEC = 30.0
 BIKESHARE_CACHE_LOCK = threading.Lock()
+
+
+def normalize_search_text(text: str) -> str:
+    """検索用に全角半角・空白・ひらがな/カタカナを正規化する。"""
+    s = unicodedata.normalize("NFKC", (text or "")).strip().lower()
+    out = []
+    for ch in s:
+        if ch.isspace():
+            continue
+        code = ord(ch)
+        if 0x3041 <= code <= 0x3096:
+            out.append(chr(code + 0x60))
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def parse_gtfs_time_seconds(time_str: str) -> int | None:
@@ -218,6 +236,19 @@ def load_static_gtfs():
                 seen_for_pid.add(sid)
                 STOP_TO_PATTERNS.setdefault(sid, []).append(pid)
 
+        if "translations.txt" in zf.namelist():
+            with zf.open("translations.txt") as f:
+                for row in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+                    if (
+                        row.get("table_name") == "stops"
+                        and row.get("field_name") == "stop_name"
+                        and row.get("language") == "ja-Hrkt"
+                    ):
+                        fv = (row.get("field_value") or "").strip()
+                        tr = (row.get("translation") or "").strip()
+                        if fv and tr and fv not in STOP_NAME_KANA:
+                            STOP_NAME_KANA[fv] = tr
+
         if "shapes.txt" in zf.namelist():
             shapes_raw = {}
             with zf.open("shapes.txt") as f:
@@ -253,6 +284,45 @@ def load_static_gtfs():
                         SHAPE_ELEVATIONS[sys.intern(shid)] = arr
         except (OSError, ValueError) as exc:
             logger.warning("Failed to load shape_elevations.json.gz: %s", exc)
+
+
+    STOP_SEARCH_INDEX.clear()
+    for sid, st in STOPS.items():
+        name = st["name"]
+        kana = STOP_NAME_KANA.get(name, "")
+        pids = STOP_TO_PATTERNS.get(sid, [])
+        route_names = []
+        seen_routes = set()
+        dest_names = []
+        seen_dests = set()
+        for pid in pids:
+            rid = PATTERN_TO_ROUTE.get(pid)
+            rname = ROUTES.get(rid, rid or "") if rid else ""
+            if rname and rname not in seen_routes:
+                seen_routes.add(rname)
+                route_names.append(rname)
+            pat_meta = PATTERNS.get(pid, {})
+            dest = (pat_meta.get("destination_stop") or "").strip()
+            if dest and dest != name and dest not in seen_dests:
+                seen_dests.add(dest)
+                dest_names.append(dest)
+            if len(route_names) >= 3 and len(dest_names) >= 2:
+                break
+
+        STOP_SEARCH_INDEX.append(
+            {
+                "stop_id": sid,
+                "name": name,
+                "kana": kana,
+                "norm_name": normalize_search_text(name),
+                "norm_kana": normalize_search_text(kana),
+                "routes": route_names[:3],
+                "headsigns": dest_names[:2],
+                "lat": st["lat"],
+                "lon": st["lon"],
+            }
+        )
+    STOP_SEARCH_INDEX.sort(key=lambda x: (x["name"], x["stop_id"]))
 
 
 @asynccontextmanager
@@ -911,6 +981,49 @@ def get_map_data(
         "delayed_stops": delayed_stops,
         "bikeshare_ports": bikes,
     }
+
+
+@app.get("/api/stops/search")
+def search_stops(
+    q: str = Query("", max_length=60),
+    limit: int = Query(15, ge=1, le=30),
+):
+    """全バス停マスタからバス停名・かな読みで部分一致検索する。"""
+    if not STOP_SEARCH_INDEX:
+        load_static_gtfs()
+
+    norm_q = normalize_search_text(q)
+    if not norm_q:
+        return {"query": q, "results": []}
+
+    scored = []
+    for item in STOP_SEARCH_INDEX:
+        nn = item["norm_name"]
+        nk = item["norm_kana"]
+        if nn == norm_q or (nk and nk == norm_q):
+            score = 0
+        elif nn.startswith(norm_q) or (nk and nk.startswith(norm_q)):
+            score = 1
+        elif norm_q in nn or (nk and norm_q in nk):
+            score = 2
+        else:
+            continue
+        scored.append((score, len(item["name"]), item["name"], item["stop_id"], item))
+
+    scored.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
+    results = [
+        {
+            "stop_id": item["stop_id"],
+            "name": item["name"],
+            "kana": item["kana"],
+            "routes": item["routes"],
+            "headsigns": item["headsigns"],
+            "lat": item["lat"],
+            "lon": item["lon"],
+        }
+        for _, _, _, _, item in scored[:limit]
+    ]
+    return {"query": q, "results": results}
 
 
 @app.get("/api/stop-detail")
