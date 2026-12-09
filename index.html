@@ -2450,11 +2450,18 @@
         initial-value: , locate-dash 2.2s ease-in-out infinite;
       }
 
-      .locate-btn {
+      .map-fab-group {
         position: absolute;
         bottom: 26px;
         right: 12px;
         z-index: 1000;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: bottom 0.2s ease;
+      }
+
+      .locate-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -2475,8 +2482,7 @@
         white-space: nowrap;
         transition:
           background-color 0.15s ease,
-          border-color 0.15s ease,
-          bottom 0.2s ease;
+          border-color 0.15s ease;
       }
       .locate-btn:hover:not(:disabled) {
         background: #eff6ff;
@@ -2722,6 +2728,7 @@
           --progress-dash-animation: ;
           --arc-end: 158deg;
         }
+        .map-fab-group,
         .locate-btn {
           transition: none;
         }
@@ -2740,11 +2747,11 @@
         }
       }
       @media (max-width: 768px) {
-        .locate-btn {
+        .map-fab-group {
           bottom: max(26px, calc(env(safe-area-inset-bottom, 0px) + 22px));
           right: 12px;
         }
-        .tab-panel-realtime.has-detail-sheet .locate-btn {
+        .tab-panel-realtime.has-detail-sheet .map-fab-group {
           bottom: calc(var(--detail-sheet-height, 48dvh) + 12px);
         }
         .my-stops-bar {
@@ -3256,30 +3263,53 @@
         <div id="stopDetailBody" class="detail-body"></div>
       </aside>
 
-      <!-- 現在地へ移動ボタン（リアルタイム検索タブ内・データ分析タブ表示中は非表示） -->
-      <button
-        id="locateBtn"
-        class="locate-btn"
-        type="button"
-        aria-label="現在地へ移動"
-        aria-busy="false"
-      >
-        <svg
-          class="locate-btn-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <!-- 全体表示＆現在地へ移動ボタン（リアルタイム検索タブ内・データ分析タブ表示中は非表示） -->
+      <div class="map-fab-group">
+        <button
+          id="resetViewBtn"
+          class="locate-btn"
+          type="button"
+          aria-label="横浜市全体を表示"
+          title="横浜市全体の表示に戻す"
         >
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-        </svg>
-        <progress class="locate-spinner" aria-label="現在地を取得中"></progress>
-        <span id="locateBtnText" class="locate-btn-text">現在地</span>
-      </button>
+          <svg
+            class="locate-btn-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+          <span class="locate-btn-text">全体表示</span>
+        </button>
+        <button
+          id="locateBtn"
+          class="locate-btn"
+          type="button"
+          aria-label="現在地へ移動"
+          aria-busy="false"
+        >
+          <svg
+            class="locate-btn-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+          <progress class="locate-spinner" aria-label="現在地を取得中"></progress>
+          <span id="locateBtnText" class="locate-btn-text">現在地</span>
+        </button>
+      </div>
     </section>
 
     <div id="toastRegion" class="toast-region" role="region" aria-label="通知">
@@ -5609,8 +5639,16 @@
       // =========================================================
       // 現在地へ移動（横浜市内外判定・トースト通知）
       // =========================================================
+      const resetViewBtn = document.getElementById('resetViewBtn');
       const locateBtn = document.getElementById('locateBtn');
       const locateBtnText = document.getElementById('locateBtnText');
+
+      if (resetViewBtn) {
+        resetViewBtn.addEventListener('click', () => {
+          const overviewZoom = window.innerWidth <= 768 ? 12 : 13;
+          moveMapSmooth(YOKOHAMA_CENTER, overviewZoom);
+        });
+      }
       const locationToast = document.getElementById('locationToast');
       const locationToastText = document.getElementById('locationToastText');
       const locationToastCloseBtn = document.getElementById(
