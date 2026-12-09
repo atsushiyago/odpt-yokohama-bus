@@ -8,7 +8,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py index.html Bus-20261101.zip YokohamaMunicipalBus_trip_update stop_clusters.json ./
+COPY app.py index.html Bus-20261101.zip YokohamaMunicipalBus_trip_update stop_clusters.json shape_elevations.json.gz ./
 
 EXPOSE 8080
 

@@ -1,4 +1,5 @@
 import csv
+import gzip
 import io
 import json
 import logging
@@ -25,6 +26,7 @@ load_dotenv(BASE_DIR / ".env")
 
 STATIC_ZIP_PATH = BASE_DIR / "Bus-20261101.zip"
 LOCAL_PB_PATH = BASE_DIR / "YokohamaMunicipalBus_trip_update"
+SHAPE_ELEVATIONS_PATH = BASE_DIR / "shape_elevations.json.gz"
 
 # 横浜市周辺の範囲
 LAT_MIN, LAT_MAX = 35.31, 35.60
@@ -65,6 +67,8 @@ PATTERN_TO_SHAPE = {}
 PATTERN_STOP_SEQUENCE = {}
 STOP_TO_PATTERNS = {}
 SHAPES = {}
+SHAPE_ELEVATIONS = {}
+STOP_SLOPE_CACHE = {}
 STOP_TIMES = {}
 GBFS_INFO_CACHE = {}
 BIKESHARE_CACHE = {"stations": None, "fetched_at": 0.0}
@@ -235,6 +239,20 @@ def load_static_gtfs():
             for shid, pts in shapes_raw.items():
                 pts.sort(key=lambda x: x[0])
                 SHAPES[shid] = [(lat_v, lon_v) for _, lat_v, lon_v in pts]
+
+    if SHAPE_ELEVATIONS_PATH.exists():
+        try:
+            raw_elev = json.loads(
+                gzip.decompress(SHAPE_ELEVATIONS_PATH.read_bytes()).decode("utf-8")
+            )
+            if isinstance(raw_elev, dict):
+                SHAPE_ELEVATIONS.clear()
+                STOP_SLOPE_CACHE.clear()
+                for shid, arr in raw_elev.items():
+                    if isinstance(arr, list):
+                        SHAPE_ELEVATIONS[sys.intern(shid)] = arr
+        except (OSError, ValueError) as exc:
+            logger.warning("Failed to load shape_elevations.json.gz: %s", exc)
 
 
 @asynccontextmanager
@@ -635,15 +653,62 @@ def get_map_data(
         stop_ports_cache[sid] = near_list
         return near_list
 
-    def build_comparisons_for_origin_port(orig_p: dict, selected_dst: list[dict]) -> list[dict]:
+    def build_comparisons_for_origin_port(
+        orig_p: dict,
+        selected_dst: list[dict],
+        orig_sid: str = "",
+        trip_id: str = "",
+    ) -> list[dict]:
         """指定された貸出ポートを出発地として各代表下流バス停との所要時間比較を算出する。"""
         prov_key = orig_p["provider"]
         walk1_raw = (orig_p["raw_distance_m"] * DETOUR_FACTOR) / WALK_SPEED_M_PER_MIN
         walk_to_port_min = max(1, math.ceil(walk1_raw))
+        pid = TRIP_TO_PATTERN.get(trip_id) if trip_id else None
+        shid = PATTERN_TO_SHAPE.get(pid) if pid else None
+        seq_sids = PATTERN_STOP_SEQUENCE.get(pid, []) if pid else []
+        orig_ratio = None
+        if orig_sid and seq_sids and len(seq_sids) > 1:
+            for idx_s, s_item in enumerate(seq_sids):
+                if s_item == orig_sid:
+                    orig_ratio = idx_s / (len(seq_sids) - 1)
+                    break
         results = []
 
         for dst in selected_dst:
             bus_eta_min = max(1, math.ceil((dst["arrival_ts"] - feed_ts) / 60))
+            dst_ratio = None
+            if seq_sids and len(seq_sids) > 1:
+                for idx_s, s_item in enumerate(seq_sids):
+                    if s_item == dst["stop_id"]:
+                        dst_ratio = idx_s / (len(seq_sids) - 1)
+                        break
+            elev_prof = (
+                compute_segment_elevation_profile(
+                    shid, orig_sid, dst["stop_id"], orig_ratio, dst_ratio
+                )
+                if shid and orig_sid
+                else None
+            )
+            slope_fields = (
+                {
+                    "route_distance_m": elev_prof["route_distance_m"],
+                    "ascent_m": elev_prof["ascent_m"],
+                    "descent_m": elev_prof["descent_m"],
+                    "ascent_per_km": elev_prof["ascent_per_km"],
+                    "slope_level": elev_prof["slope_level"],
+                    "slope_label": elev_prof["slope_label"],
+                }
+                if elev_prof
+                else {
+                    "route_distance_m": None,
+                    "ascent_m": None,
+                    "descent_m": None,
+                    "ascent_per_km": None,
+                    "slope_level": None,
+                    "slope_label": None,
+                }
+            )
+
             dst_near_ports = get_ports_near_stop(dst["stop_id"])
             same_prov_dst_ports = [
                 (d_m, p) for d_m, p in dst_near_ports if p["provider"] == prov_key
@@ -659,6 +724,7 @@ def get_map_data(
                         "stop_id": dst["stop_id"],
                         "stop_name": dst["stop_name"],
                         "straight_distance_m": dst["straight_distance_m"],
+                        **slope_fields,
                         "bus_eta_min": bus_eta_min,
                         "returnable": False,
                         "provider": prov_key,
@@ -672,6 +738,7 @@ def get_map_data(
                         "dest_port_name": None,
                         "dest_port_docks": 0,
                         "dest_port_distance_m": None,
+                        "dest_port_rental_url": None,
                     }
                 )
                 continue
@@ -680,7 +747,15 @@ def get_map_data(
             ride_straight_m = haversine_m(
                 orig_p["lat"], orig_p["lon"], dst_p["lat"], dst_p["lon"]
             )
-            ride_raw = (ride_straight_m * DETOUR_FACTOR) / BIKE_SPEED_M_PER_MIN
+            base_ride_dist_m = (
+                elev_prof["route_distance_m"]
+                if elev_prof and elev_prof["route_distance_m"] >= ride_straight_m * 0.85
+                else ride_straight_m * DETOUR_FACTOR
+            )
+            ascent_penalty_min = (
+                (elev_prof["ascent_m"] * 0.035) if elev_prof else 0.0
+            )
+            ride_raw = (base_ride_dist_m / BIKE_SPEED_M_PER_MIN) + ascent_penalty_min
             walk2_raw = (dst_port_dist_m * DETOUR_FACTOR) / WALK_SPEED_M_PER_MIN
             bike_total_min = max(1, math.ceil(walk1_raw + ride_raw + walk2_raw))
 
@@ -689,6 +764,7 @@ def get_map_data(
                     "stop_id": dst["stop_id"],
                     "stop_name": dst["stop_name"],
                     "straight_distance_m": dst["straight_distance_m"],
+                    **slope_fields,
                     "bus_eta_min": bus_eta_min,
                     "time_diff_min": bus_eta_min - bike_total_min,
                     "returnable": True,
@@ -705,6 +781,7 @@ def get_map_data(
                     "dest_port_name": dst_p["name"] or "名称未設定",
                     "dest_port_docks": dst_p["docks"],
                     "dest_port_distance_m": int(round(dst_port_dist_m)),
+                    "dest_port_rental_url": dst_p.get("rental_url"),
                 }
             )
 
@@ -752,9 +829,12 @@ def get_map_data(
             }
 
         available_ports_300m = []
+        best_trip_id = best_trip["trip_id"] if best_trip else ""
         for raw_p in top_raw_ports:
             port_comparisons = (
-                build_comparisons_for_origin_port(raw_p, selected_dst)
+                build_comparisons_for_origin_port(
+                    raw_p, selected_dst, sid, best_trip_id
+                )
                 if selected_dst and category == "avoidable"
                 else []
             )
@@ -880,6 +960,199 @@ def get_stop_detail(stop_id: str = Query(..., min_length=1)):
     }
 
 
+def classify_slope(ascent_m: float, ascent_per_km: float) -> tuple[str, str]:
+    """累積上り標高と1kmあたり獲得標高から坂道レベルを3段階で判定する。"""
+    if ascent_m < 15.0 or (ascent_m < 25.0 and ascent_per_km < 12.0):
+        return "flat", "平坦"
+    if ascent_m >= 40.0 or (ascent_m >= 25.0 and ascent_per_km >= 22.0):
+        return "steep", "急坂注意"
+    return "moderate", "坂あり"
+
+
+def find_nearest_shape_index(
+    pts: list[tuple[float, float]],
+    stop_lat: float,
+    stop_lon: float,
+    stop_ratio: float | None = None,
+) -> int:
+    """路線形状の頂点列から指定バス停に最も近いインデックスを返す（循環路線対応）。"""
+    n = len(pts)
+    if n <= 1:
+        return 0
+    dists = [haversine_m(stop_lat, stop_lon, lat, lon) for lat, lon in pts]
+    min_d = min(dists)
+    threshold = max(min_d + 35.0, min_d * 1.4)
+    candidates = [i for i, d in enumerate(dists) if d <= threshold]
+    if stop_ratio is not None and len(candidates) > 1:
+        denom = max(1, n - 1)
+        return min(candidates, key=lambda i: abs((i / denom) - stop_ratio))
+    return min(candidates, key=lambda i: dists[i])
+
+
+def compute_segment_elevation_profile(
+    shid: str,
+    orig_sid: str,
+    dst_sid: str,
+    orig_ratio: float | None = None,
+    dst_ratio: float | None = None,
+    noise_thresh_m: float = 1.5,
+) -> dict | None:
+    """指定路線形状上の乗車バス停〜降車バス停間の道路沿い実距離と累積上り・坂道判定を算出する。"""
+    pts = SHAPES.get(shid)
+    elevs = SHAPE_ELEVATIONS.get(shid)
+    orig_stop = STOPS.get(orig_sid)
+    dst_stop = STOPS.get(dst_sid)
+    if (
+        not pts
+        or not elevs
+        or len(pts) != len(elevs)
+        or not orig_stop
+        or not dst_stop
+    ):
+        return None
+
+    i_start = find_nearest_shape_index(
+        pts, orig_stop["lat"], orig_stop["lon"], orig_ratio
+    )
+    i_end = find_nearest_shape_index(
+        pts, dst_stop["lat"], dst_stop["lon"], dst_ratio
+    )
+    if i_end <= i_start:
+        return None
+
+    dist_m = 0.0
+    ascent_m = 0.0
+    descent_m = 0.0
+    ref_e = elevs[i_start]
+    for i in range(i_start + 1, i_end + 1):
+        dist_m += haversine_m(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])
+        diff = elevs[i] - ref_e
+        if diff >= noise_thresh_m:
+            ascent_m += diff
+            ref_e = elevs[i]
+        elif diff <= -noise_thresh_m:
+            descent_m += -diff
+            ref_e = elevs[i]
+
+    if dist_m < 100.0:
+        return None
+
+    ascent_per_km = ascent_m / (dist_m / 1000.0)
+    slope_level, slope_label = classify_slope(ascent_m, ascent_per_km)
+    return {
+        "route_distance_m": int(round(dist_m)),
+        "ascent_m": round(ascent_m, 1),
+        "descent_m": round(descent_m, 1),
+        "ascent_per_km": round(ascent_per_km, 1),
+        "slope_level": slope_level,
+        "slope_label": slope_label,
+    }
+
+
+def get_stop_slope_profile(stop_id: str) -> dict | None:
+    """バス停から下流方向（0.5km〜3.5km代表区間）の坂道プロファイルをキャッシュ付きで算出する。"""
+    if stop_id in STOP_SLOPE_CACHE:
+        return STOP_SLOPE_CACHE[stop_id]
+    if stop_id not in STOPS or not SHAPE_ELEVATIONS:
+        return None
+
+    orig_stop = STOPS[stop_id]
+    pids = STOP_TO_PATTERNS.get(stop_id, [])
+    profiles = []
+
+    for pid in pids[:6]:
+        shid = PATTERN_TO_SHAPE.get(pid)
+        seq_sids = PATTERN_STOP_SEQUENCE.get(pid, [])
+        if not shid or not seq_sids:
+            continue
+        stop_idx = None
+        for idx_s, s_item in enumerate(seq_sids):
+            if s_item == stop_id:
+                stop_idx = idx_s
+                break
+        if stop_idx is None or stop_idx >= len(seq_sids) - 1:
+            continue
+
+        target_idx = None
+        for next_idx in range(stop_idx + 1, len(seq_sids)):
+            nsid = seq_sids[next_idx]
+            if nsid not in STOPS:
+                continue
+            d_m = haversine_m(
+                orig_stop["lat"],
+                orig_stop["lon"],
+                STOPS[nsid]["lat"],
+                STOPS[nsid]["lon"],
+            )
+            if 500.0 <= d_m <= 3500.0:
+                target_idx = next_idx
+            elif d_m > 3500.0 and target_idx is not None:
+                break
+        if target_idx is None:
+            target_idx = len(seq_sids) - 1
+
+        denom = max(1, len(seq_sids) - 1)
+        prof = compute_segment_elevation_profile(
+            shid,
+            stop_id,
+            seq_sids[target_idx],
+            stop_idx / denom,
+            target_idx / denom,
+        )
+        if prof:
+            profiles.append(prof)
+
+    if not profiles:
+        STOP_SLOPE_CACHE[stop_id] = None
+        return None
+
+    avg_ascent = sum(p["ascent_m"] for p in profiles) / len(profiles)
+    avg_ascent_per_km = sum(p["ascent_per_km"] for p in profiles) / len(profiles)
+    avg_dist = sum(p["route_distance_m"] for p in profiles) / len(profiles)
+    slope_level, slope_label = classify_slope(avg_ascent, avg_ascent_per_km)
+    result = {
+        "slope_level": slope_level,
+        "slope_label": slope_label,
+        "ascent_m": round(avg_ascent, 1),
+        "ascent_per_km": round(avg_ascent_per_km, 1),
+        "route_distance_m": int(round(avg_dist)),
+    }
+    STOP_SLOPE_CACHE[stop_id] = result
+    return result
+
+
+def enrich_analysis_with_slope(payload: dict) -> dict:
+    """分析サマリーの problem_stops 各要素へ下流坂道プロファイルを付与する。"""
+    if not STOPS:
+        load_static_gtfs()
+    if not SHAPE_ELEVATIONS:
+        return payload
+
+    def _enrich_list(stops_list):
+        if not isinstance(stops_list, list):
+            return
+        for ps in stops_list:
+            if not isinstance(ps, dict):
+                continue
+            sid = ps.get("stop_id")
+            if not sid:
+                continue
+            prof = get_stop_slope_profile(sid)
+            if prof:
+                ps["slope_level"] = prof["slope_level"]
+                ps["slope_label"] = prof["slope_label"]
+                ps["ascent_m"] = prof["ascent_m"]
+                ps["ascent_per_km"] = prof["ascent_per_km"]
+
+    _enrich_list(payload.get("problem_stops"))
+    segments = payload.get("segments")
+    if isinstance(segments, dict):
+        for seg_data in segments.values():
+            if isinstance(seg_data, dict):
+                _enrich_list(seg_data.get("problem_stops"))
+    return payload
+
+
 def split_shape_at_stop(
     pts: list[tuple[float, float]],
     stop_lat: float,
@@ -892,17 +1165,7 @@ def split_shape_at_stop(
         coords = [[round(lat, 5), round(lon, 5)] for lat, lon in pts]
         return [], coords
 
-    dists = [haversine_m(stop_lat, stop_lon, lat, lon) for lat, lon in pts]
-    min_d = min(dists)
-    threshold = max(min_d + 35.0, min_d * 1.4)
-    candidates = [i for i, d in enumerate(dists) if d <= threshold]
-
-    if stop_ratio is not None and len(candidates) > 1:
-        denom = max(1, n - 1)
-        split_idx = min(candidates, key=lambda i: abs((i / denom) - stop_ratio))
-    else:
-        split_idx = min(candidates, key=lambda i: dists[i])
-
+    split_idx = find_nearest_shape_index(pts, stop_lat, stop_lon, stop_ratio)
     before = [[round(lat, 5), round(lon, 5)] for lat, lon in pts[: split_idx + 1]]
     after = [[round(lat, 5), round(lon, 5)] for lat, lon in pts[split_idx:]]
     return before, after
@@ -1071,7 +1334,9 @@ def get_analysis_summary():
             with ANALYSIS_CACHE_LOCK:
                 if LOCAL_ANALYSIS_CACHE["data"] is not None and LOCAL_ANALYSIS_CACHE["mtime"] == mtime:
                     return LOCAL_ANALYSIS_CACHE["data"]
-            payload = json.loads(LOCAL_ANALYSIS_PATH.read_text(encoding="utf-8"))
+            payload = enrich_analysis_with_slope(
+                json.loads(LOCAL_ANALYSIS_PATH.read_text(encoding="utf-8"))
+            )
             with ANALYSIS_CACHE_LOCK:
                 LOCAL_ANALYSIS_CACHE["mtime"] = mtime
                 LOCAL_ANALYSIS_CACHE["data"] = payload
@@ -1089,7 +1354,7 @@ def get_analysis_summary():
     try:
         res = requests.get(ANALYSIS_SUMMARY_URL, timeout=15)
         res.raise_for_status()
-        payload = res.json()
+        payload = enrich_analysis_with_slope(res.json())
     except (requests.RequestException, ValueError) as exc:
         logger.warning("Failed to fetch analysis summary: %s", exc)
         with ANALYSIS_CACHE_LOCK:

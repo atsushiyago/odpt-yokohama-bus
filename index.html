@@ -686,6 +686,18 @@
         background: #e2e8f0;
         color: #0f172a;
       }
+      .detail-header-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .comparison-dest-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
       .detail-body {
         padding: 10px 12px 12px 12px;
         flex: 1;
@@ -1678,6 +1690,38 @@
         background: #f3e8ff;
         color: #6b21a8;
         border: 1px solid #8e24aa;
+      }
+      .slope-badge {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+      .slope-badge-flat {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+      }
+      .slope-badge-moderate {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fcd34d;
+      }
+      .slope-badge-steep {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+      }
+      .comparison-slope-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 3px 0;
+        font-size: 11px;
+        color: #475569;
       }
       .problem-item-meta {
         font-size: 11.5px;
@@ -2700,7 +2744,7 @@
             <strong>所要時間の比較計算：</strong
             >現在時刻を起点に、バス側は「バス停での待ち時間＋目的地バス停までの乗車時間（到着予定時刻まで）」、自転車側は「出発ポートまでの徒歩＋自転車走行＋返却ポートから目的地バス停までの徒歩」の合計を比較しています。
             <span class="spec-subp"
-              >移動時間は直線距離×1.25を徒歩80m/分・自転車250m/分（時速15km相当）で算出した目安です（信号待ち・坂道・貸出返却の手続き時間は含みません）。</span
+              >自転車区間はバス路線形状と国土地理院の標高タイル（DEM）から実走距離と累積上り標高を算出し、徒歩80m/分・自転車250m/分（時速15km相当）に上り坂補正を加えて計算しています（信号待ち・貸出返却の手続き時間は含みません）。</span
             >
           </li>
           <li>
@@ -2710,7 +2754,7 @@
           <li>
             <strong>出典：</strong
             >本アプリは公共交通オープンデータセンター（ODPT）を通じて提供される横浜市交通局、OpenStreet株式会社（HELLO
-            CYCLING）、株式会社ドコモ・バイクシェアのデータを利用しています。
+            CYCLING）、株式会社ドコモ・バイクシェアのデータ、および国土地理院の標高タイル（DEM）を利用しています。
           </li>
         </ul>
         <div id="specQrSection" class="spec-qr-section">
@@ -2904,14 +2948,24 @@
       >
         <div class="detail-header">
           <span class="detail-header-label">選択中のバス停詳細</span>
-          <button
-            id="closeDetailBtn"
-            class="detail-close-btn"
-            type="button"
-            aria-label="詳細パネルを閉じる"
-          >
-            × 閉じる
-          </button>
+          <div class="detail-header-actions">
+            <button
+              id="refreshDetailBtn"
+              class="detail-close-btn"
+              type="button"
+              aria-label="詳細情報を最新に更新"
+            >
+              更新
+            </button>
+            <button
+              id="closeDetailBtn"
+              class="detail-close-btn"
+              type="button"
+              aria-label="詳細パネルを閉じる"
+            >
+              × 閉じる
+            </button>
+          </div>
         </div>
         <div id="stopDetailBody" class="detail-body"></div>
       </aside>
@@ -3109,6 +3163,14 @@
                       <option value="0">すべて</option>
                     </select>
                   </label>
+                  <label class="problem-select-group" for="problemSlopeSelect">
+                    <span>地形:</span>
+                    <select id="problemSlopeSelect">
+                      <option value="all" selected>すべて</option>
+                      <option value="flat">平坦のみ（代替向き）</option>
+                      <option value="hilly">坂あり・急坂</option>
+                    </select>
+                  </label>
                 </div>
               </div>
               <p class="analysis-section-note">
@@ -3132,6 +3194,10 @@
                   <li>
                     <strong>最低遅延件数フィルター：</strong
                     >割合（〜率順）で並べた際、遅延件数が極端に少ないバス停が上位に来ないようにする下限設定
+                  </li>
+                  <li>
+                    <strong>地形フィルター（平坦 / 坂あり / 急坂注意）：</strong
+                    >国土地理院の標高タイルと路線形状から下流方向の累積上り標高を算出。「平坦のみ」を選ぶと自転車代替と相性の良い本命候補を絞り込めます
                   </li>
                   <li>
                     <strong>目的地満車リスク：</strong
@@ -3602,6 +3668,7 @@
       );
       const stopDetailPanel = document.getElementById('stopDetailPanel');
       const stopDetailBody = document.getElementById('stopDetailBody');
+      const refreshDetailBtn = document.getElementById('refreshDetailBtn');
       const closeDetailBtn = document.getElementById('closeDetailBtn');
 
       function setMobileSettingsOpen(open) {
@@ -3968,6 +4035,25 @@
         return wrap;
       }
 
+      function createSlopeBadge(slopeLevel, slopeLabel, ascentM) {
+        if (!slopeLevel) return null;
+        const badge = document.createElement('span');
+        badge.className = `slope-badge slope-badge-${slopeLevel}`;
+        const label =
+          slopeLabel ||
+          (slopeLevel === 'flat'
+            ? '平坦'
+            : slopeLevel === 'steep'
+              ? '急坂注意'
+              : '坂あり');
+        if (typeof ascentM === 'number' && !Number.isNaN(ascentM)) {
+          badge.textContent = `${label}（上り+${Math.round(ascentM)}m）`;
+        } else {
+          badge.textContent = label;
+        }
+        return badge;
+      }
+
       function createComparisonSection(s, activePort = null) {
         const box = document.createElement('div');
         box.className = 'comparison-box';
@@ -4033,13 +4119,21 @@
           destWrap.textContent = d.stop_name;
           const distSpan = document.createElement('span');
           distSpan.className = 'comparison-dist';
-          distSpan.textContent = `(${(d.straight_distance_m / 1000).toFixed(1)}km)`;
+          const displayDistM =
+            typeof d.route_distance_m === 'number' && d.route_distance_m > 0
+              ? d.route_distance_m
+              : d.straight_distance_m;
+          const distPrefix =
+            typeof d.route_distance_m === 'number' && d.route_distance_m > 0
+              ? '実走約'
+              : '';
+          distSpan.textContent = `(${distPrefix}${(displayDistM / 1000).toFixed(1)}km)`;
           destWrap.append(distSpan);
 
           const verdict = document.createElement('span');
           if (!d.returnable) {
             verdict.className = 'cmp-verdict cmp-verdict-unavailable';
-            verdict.textContent = '返却枠なし（切り替え不可）';
+            verdict.textContent = '返却枠なし';
           } else if (d.bike_total_min < d.bus_eta_min) {
             verdict.className = 'cmp-verdict cmp-verdict-bike';
             verdict.textContent = `自転車が${d.bus_eta_min - d.bike_total_min}分早い`;
@@ -4051,8 +4145,21 @@
             verdict.textContent = 'ほぼ同着';
           }
 
-          header.append(destWrap, verdict);
+          header.append(destWrap);
           li.append(header);
+
+          const badgesRow = document.createElement('div');
+          badgesRow.className = 'comparison-slope-row';
+          badgesRow.append(verdict);
+          if (d.slope_level) {
+            const badge = createSlopeBadge(
+              d.slope_level,
+              d.slope_label,
+              d.ascent_m,
+            );
+            if (badge) badgesRow.append(badge);
+          }
+          li.append(badgesRow);
 
           if (d.returnable) {
             const isLowDocks =
@@ -4074,6 +4181,19 @@
                 docksClass,
               ),
             );
+            const safeDestUrl = toSafeExternalUrl(d.dest_port_rental_url);
+            if (safeDestUrl) {
+              const destActions = document.createElement('div');
+              destActions.className = 'comparison-dest-actions';
+              destActions.append(
+                createExternalLinkBtn(
+                  '返却予約',
+                  safeDestUrl,
+                  'port-action-btn-hello',
+                ),
+              );
+              li.append(destActions);
+            }
           } else {
             li.append(
               createLine(
@@ -4144,7 +4264,7 @@
         header.className = 'next-arrival-header';
         header.append(
           createLine('次のバス到着予測', 'next-arrival-label'),
-          createLine('60秒ごと自動更新', 'next-arrival-auto-note'),
+          createLine('詳細表示中は自動更新停止', 'next-arrival-auto-note'),
         );
         box.append(header);
 
@@ -4627,6 +4747,7 @@
         realtimePanel.style.removeProperty('--detail-sheet-height');
         renderMyStopsBar();
         updateUsageGuideVisibility();
+        maybeRefreshIfStale();
       }
 
       function renderMyStopsBar() {
@@ -5161,6 +5282,9 @@
         mobileSettingsToggleBtn.focus({ preventScroll: true });
       });
 
+      if (refreshDetailBtn) {
+        refreshDetailBtn.addEventListener('click', () => loadData());
+      }
       closeDetailBtn.addEventListener('click', closeStopDetail);
       stopDetailPanel.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
@@ -5176,7 +5300,13 @@
       });
 
       function maybeRefreshIfStale() {
-        if (document.hidden || panelRealtimeEl.hidden) return;
+        if (
+          document.hidden ||
+          panelRealtimeEl.hidden ||
+          !stopDetailPanel.hidden
+        ) {
+          return;
+        }
         if (isMapDataLoading || !lastMapDataFetchedAt) return;
         if (Date.now() - lastMapDataFetchedAt >= AUTO_REFRESH_INTERVAL_MS) {
           loadData({ isAutoRefresh: true });
@@ -5443,6 +5573,7 @@
       let currentSegment = 'all';
       let currentProblemSort = 'issue_count';
       let currentMinDelayFilter = 100;
+      let currentSlopeFilter = 'all';
 
       function calcRatePct(num, den) {
         if (!den || den <= 0) return 0;
@@ -5549,6 +5680,17 @@
           createLine(formatDestFullRiskText(ps)),
           createLine(`最寄りポート距離: ${distText}`),
         );
+        if (ps.slope_level) {
+          const gradPart =
+            typeof ps.ascent_per_km === 'number'
+              ? ` / 平均勾配 ${(ps.ascent_per_km / 10).toFixed(1)}%`
+              : '';
+          const slopeText =
+            typeof ps.ascent_m === 'number'
+              ? `進行方向の地形: ${ps.slope_label || ps.slope_level}（上り+${Math.round(ps.ascent_m)}m${gradPart}）`
+              : `進行方向の地形: ${ps.slope_label || ps.slope_level}`;
+          wrap.append(createLine(slopeText));
+        }
         return wrap;
       }
 
@@ -5593,6 +5735,16 @@
         const filtered = allStops
           .filter((ps) => {
             if ((ps.delay_count || 0) < currentMinDelayFilter) return false;
+            if (currentSlopeFilter === 'flat') {
+              if (ps.slope_level !== 'flat') return false;
+            } else if (currentSlopeFilter === 'hilly') {
+              if (
+                ps.slope_level !== 'moderate' &&
+                ps.slope_level !== 'steep'
+              ) {
+                return false;
+              }
+            }
             if (
               currentProblemSort === 'empty_count' ||
               currentProblemSort === 'empty_rate'
@@ -5687,6 +5839,14 @@
             createLine(`平均: ${ps.avg_delay_min}分`),
             createLine(`最寄りポート: ${distText}`),
           );
+          const slopeBadge = createSlopeBadge(
+            ps.slope_level,
+            ps.slope_label,
+            ps.ascent_m,
+          );
+          if (slopeBadge) {
+            metaRow.append(slopeBadge);
+          }
 
           const ratesRow = document.createElement('div');
           ratesRow.className = 'problem-item-rates';
@@ -6484,6 +6644,14 @@
       if (problemMinDelaySelect) {
         problemMinDelaySelect.addEventListener('change', () => {
           currentMinDelayFilter = Number(problemMinDelaySelect.value || 0);
+          renderProblemStopsSection();
+        });
+      }
+
+      const problemSlopeSelect = document.getElementById('problemSlopeSelect');
+      if (problemSlopeSelect) {
+        problemSlopeSelect.addEventListener('change', () => {
+          currentSlopeFilter = problemSlopeSelect.value || 'all';
           renderProblemStopsSection();
         });
       }
