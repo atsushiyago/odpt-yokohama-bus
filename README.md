@@ -32,23 +32,6 @@
    - **時間帯別推移グラフ・系統別テーブル**：ソート可能な系統別比較テーブルや時間帯別グラフで遅延・代替可否のボトルネックを把握できます。
    - **バス停クラスタ分析（4類型）**：[stop_clusters.json](stop_clusters.json) の全バス停クラスタ分布を地図上に色分け表示し、クラスタ別フィルタと各バス停の詳細ポップアップ（平均遅延・5分以上遅延率・周辺ポート数・枯渇率）を確認できます。
 
-## ローカルでの起動方法
-
-```bash
-# 1. 依存パッケージのインストール
-pip install -r requirements.txt
-
-# 2. 環境変数の設定（.env.example を参考に .env を作成）
-cp .env.example .env
-# .env 内の ODPT_API_KEY にご自身の ODPT API キーを設定してください
-
-# 3. サーバー起動
-uvicorn app:app --reload --host 0.0.0.0 --port 8000
-```
-
-起動後、ブラウザで `http://127.0.0.1:8000/` を開いて確認できます。
-（※ GTFS 差し替え時に路線標高プロファイル `shape_elevations.json.gz` を再生成する場合は `python build_shape_elevations.py` を実行します）
-
 ## 技術構成・データ出典
 
 - **バックエンド / フロントエンド**: Python（FastAPI） / Leaflet（Canvas レンダラー） / Chart.js
@@ -64,3 +47,20 @@ uvicorn app:app --reload --host 0.0.0.0 --port 8000
 
 - バス遅延情報およびシェアサイクルの空き台数・返却可能ラック数は、各データ配信元（ODPT / GBFS）の更新間隔や通信・車載器の状況により実際の状況と異なる場合があります（車載器未更新等による 90 分超の遅延データは除外しています）。
 - 「バス待ち vs 自転車切替」の所要時間比較は、バス路線形状と国土地理院標高タイルから算出した実走距離・累積上り標高（徒歩 80m/分・自転車 250m/分＋上り坂補正）をもとにした目安です（信号待ちや貸出・返却手続き時間は含みません）。実際のご利用時は現地の案内や各事業者の公式アプリで最新状況をご確認ください。
+
+## ローカルでの起動方法（開発者向け）
+
+```bash
+# 1. 依存パッケージのインストール
+pip install -r requirements.txt
+
+# 2. 環境変数の設定（.env.example を参考に .env を作成）
+cp .env.example .env
+# .env 内の ODPT_API_KEY にご自身の ODPT API キーを設定してください
+
+# 3. サーバー起動
+uvicorn app:app --reload --host 0.0.0.0 --port 8000
+```
+
+起動後、ブラウザで `http://127.0.0.1:8000/` を開いて確認できます。
+（※ GTFS 差し替え時に路線標高プロファイル `shape_elevations.json.gz` を再生成する場合は `python build_shape_elevations.py` を実行します）
