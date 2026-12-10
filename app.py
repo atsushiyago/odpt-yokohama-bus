@@ -868,6 +868,7 @@ def get_map_data(
         near_ports = get_ports_near_stop(sid)
         nearby_ports = len(near_ports)
         nearby_bikes = sum(b["bikes"] for _, b in near_ports)
+        nearby_available_ports = sum(1 for _, b in near_ports if b["bikes"] > 0)
         top_raw_ports = collect_top_available_ports(near_ports, limit=3)
 
         if nearby_bikes >= 1:
@@ -954,6 +955,7 @@ def get_map_data(
                 "next_arrival": next_arrival,
                 "arrivals": arrivals,
                 "nearby_ports_300m": nearby_ports,
+                "nearby_available_ports_300m": nearby_available_ports,
                 "nearby_bikes_300m": nearby_bikes,
                 "category": category,
                 "category_label": category_label,
@@ -1041,6 +1043,7 @@ def get_stop_detail(stop_id: str = Query(..., min_length=1)):
     near_ports = find_ports_near_coords(st_info["lat"], st_info["lon"], bikes)
     nearby_ports = len(near_ports)
     nearby_bikes = sum(b["bikes"] for _, b in near_ports)
+    nearby_available_ports = sum(1 for _, b in near_ports if b["bikes"] > 0)
     top_raw_ports = collect_top_available_ports(near_ports, limit=3)
 
     available_ports_300m = [
@@ -1065,6 +1068,7 @@ def get_stop_detail(stop_id: str = Query(..., min_length=1)):
         "next_arrival": None,
         "arrivals": [],
         "nearby_ports_300m": nearby_ports,
+        "nearby_available_ports_300m": nearby_available_ports,
         "nearby_bikes_300m": nearby_bikes,
         "nearest_port": nearest_port,
         "available_ports_300m": available_ports_300m,

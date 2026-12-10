@@ -4807,6 +4807,25 @@
         myStopActions.append(toggleMyStopBtn, copyUrlBtn);
         nodes.push(myStopActions);
 
+        const formatNearbyPortsSummary = (stop) => {
+          const totalPorts = Number(stop.nearby_ports_300m) || 0;
+          const totalBikes = Number(stop.nearby_bikes_300m) || 0;
+          const availPorts = Number.isFinite(
+            Number(stop.nearby_available_ports_300m),
+          )
+            ? Number(stop.nearby_available_ports_300m)
+            : Array.isArray(stop.available_ports_300m)
+              ? stop.available_ports_300m.length
+              : 0;
+          if (totalPorts === 0) {
+            return '半径300m内: ポートなし';
+          }
+          if (totalBikes === 0) {
+            return `半径300m内に${totalPorts}ポート: 利用可能 0台`;
+          }
+          return `半径300m内に${totalPorts}ポート: 利用可能 ${totalBikes}台（${availPorts}ポート）`;
+        };
+
         const isNormalStop = s.has_delay === false || s.category === 'normal';
         if (isNormalStop) {
           nodes.push(
@@ -4814,18 +4833,12 @@
               '現在、指定条件以上の遅延便はありません',
               'detail-note-box',
             ),
-            createLine(
-              `半径300m内: 利用可能 ${s.nearby_bikes_300m}台 (${s.nearby_ports_300m}ポート)`,
-              'detail-meta-line',
-            ),
+            createLine(formatNearbyPortsSummary(s), 'detail-meta-line'),
           );
         } else {
           nodes.push(
             createNextArrivalSection(s),
-            createLine(
-              `半径300m内: 利用可能 ${s.nearby_bikes_300m}台 (${s.nearby_ports_300m}ポート)`,
-              'detail-meta-line',
-            ),
+            createLine(formatNearbyPortsSummary(s), 'detail-meta-line'),
           );
         }
 
@@ -5521,7 +5534,13 @@
           lastMapDataFetchedAt = Date.now();
 
           bikeLayer.clearLayers();
-          data.bikeshare_ports.forEach((p) => {
+          const orderedPorts = [...data.bikeshare_ports].sort((a, b) => {
+            const aAvail = a.bikes > 0 ? 1 : 0;
+            const bAvail = b.bikes > 0 ? 1 : 0;
+            if (aAvail !== bAvail) return aAvail - bAvail;
+            return (a.bikes || 0) - (b.bikes || 0);
+          });
+          orderedPorts.forEach((p) => {
             let color = '#9aa0a6';
             if (p.bikes > 0) {
               color = p.provider === 'hellocycling' ? '#e37400' : '#1a73e8';
@@ -5536,7 +5555,9 @@
 
             if (shouldBindHoverTooltip()) {
               const tt = document.createElement('span');
-              tt.textContent = `${p.name || '名称未設定ポート'}（貸出可能 ${p.bikes}台） / クリックで詳細`;
+              const providerTag =
+                p.provider === 'hellocycling' ? 'HELLO' : 'ドコモ';
+              tt.textContent = `[${providerTag}] ${p.name || '名称未設定ポート'}（貸出可能 ${p.bikes}台） / クリックで詳細`;
               bikeMarker.bindTooltip(tt, {
                 direction: 'top',
                 offset: [0, -5],
