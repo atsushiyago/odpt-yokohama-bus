@@ -4033,9 +4033,10 @@
           L.polyline(beforePts, {
             pane: 'busRoutePane',
             renderer: busRouteCanvasRenderer,
-            color: '#60a5fa',
-            weight: 4,
-            opacity: 0.42,
+            color: '#334155',
+            weight: 5,
+            opacity: 0.82,
+            dashArray: '9 8',
             interactive: false,
           }).addTo(busRouteLineLayer);
         }
@@ -4087,11 +4088,21 @@
         return hint ? `${base}（${hint}）` : base;
       }
 
+      function syncArrivalRouteVisibility(routes) {
+        const hideArrivalRoute = Array.isArray(routes) && routes.length === 1;
+        stopDetailBody
+          .querySelectorAll('.next-arrival-route-part')
+          .forEach((el) => {
+            el.hidden = hideArrivalRoute;
+          });
+      }
+
       function renderRouteInfoSlot(routes) {
         const slot = stopDetailBody.querySelector('#stopRouteInfoSlot');
         if (!slot) return;
 
         activeStopRoutes = Array.isArray(routes) ? routes : [];
+        syncArrivalRouteVisibility(activeStopRoutes);
         if (activeStopRoutes.length === 0) {
           clearBusRouteLine();
           return;
@@ -4156,7 +4167,7 @@
         ) {
           wrap.append(
             createLine(
-              '地図の青線：濃い青＝この先の進行方向 ／ 薄い青＝手前区間',
+              '地図の線：青の実線＝この先の進行方向 ／ グレーの破線＝手前区間',
               'detail-route-legend',
             ),
           );
@@ -4562,15 +4573,30 @@
           rem === 0
             ? `まもなく到着（${timeStr}頃予定`
             : `あと約${Math.round(rem)}分（${timeStr}頃予定`;
+        const compactCore =
+          rem === 0
+            ? `まもなく到着（${timeStr}頃`
+            : `あと約${Math.round(rem)}分（${timeStr}頃`;
         return {
           isImminent: rem === 0,
+          etaCore,
+          compactCore,
+          routePart,
           text: routePart ? `${etaCore} / ${routePart}）` : `${etaCore}）`,
-          compactText:
-            (rem === 0
-              ? `まもなく到着（${timeStr}頃`
-              : `あと約${Math.round(rem)}分（${timeStr}頃`) +
-            (routePart ? ` / ${routePart}）` : '）'),
+          compactText: `${compactCore}${routePart ? ` / ${routePart}）` : '）'}`,
         };
+      }
+
+      function appendArrivalSummaryNodes(parentEl, coreText, routePart, hideRoute) {
+        parentEl.append(document.createTextNode(coreText));
+        if (routePart) {
+          const routeSpan = document.createElement('span');
+          routeSpan.className = 'next-arrival-route-part';
+          routeSpan.textContent = ` / ${routePart}`;
+          routeSpan.hidden = Boolean(hideRoute);
+          parentEl.append(routeSpan);
+        }
+        parentEl.append(document.createTextNode('）'));
       }
 
       function createNextArrivalSection(s) {
@@ -4598,11 +4624,26 @@
           return box;
         }
 
+        const pids = Array.isArray(s.pattern_ids) ? s.pattern_ids : [];
+        const cacheKey = `${s.stop_id}|${pids.join(',')}`;
+        const cachedRoutes = stopRoutesCache.get(cacheKey);
+        const initialHideRoute = Array.isArray(cachedRoutes)
+          ? cachedRoutes.length === 1
+          : pids.length === 1;
+
         const primary = validArrivals[0];
         const mainClass = primary.formatted.isImminent
           ? 'next-arrival-main is-imminent'
           : 'next-arrival-main';
-        box.append(createLine(primary.formatted.text, mainClass));
+        const mainLine = document.createElement('div');
+        mainLine.className = mainClass;
+        appendArrivalSummaryNodes(
+          mainLine,
+          primary.formatted.etaCore,
+          primary.formatted.routePart,
+          initialHideRoute,
+        );
+        box.append(mainLine);
 
         const schedStr =
           typeof primary.item.scheduled_time_str === 'string'
@@ -4631,7 +4672,12 @@
           followUps.forEach(({ formatted }, idx) => {
             const li = document.createElement('li');
             const prefix = useNumber ? `後続${idx + 1}` : '後続';
-            li.textContent = `${prefix}: ${formatted.compactText}`;
+            appendArrivalSummaryNodes(
+              li,
+              `${prefix}: ${formatted.compactCore}`,
+              formatted.routePart,
+              initialHideRoute,
+            );
             ul.append(li);
           });
           box.append(ul);
@@ -4775,10 +4821,6 @@
           );
         } else {
           nodes.push(
-            createLine(
-              `最大遅延: ${s.max_delay_min}分（該当${s.delayed_trips}便）`,
-              'detail-meta-line',
-            ),
             createNextArrivalSection(s),
             createLine(
               `半径300m内: 利用可能 ${s.nearby_bikes_300m}台 (${s.nearby_ports_300m}ポート)`,
@@ -5396,7 +5438,7 @@
 
           if (shouldBindHoverTooltip()) {
             const tt = document.createElement('span');
-            tt.textContent = `${s.name}（最大遅延 ${Math.round(s.max_delay_min)}分） / クリックで詳細・代替自転車を表示`;
+            tt.textContent = `${s.name}（約${Math.round(s.max_delay_min)}分遅れ） / クリックで詳細`;
             marker.bindTooltip(tt, {
               direction: 'top',
               offset: [0, -6],
