@@ -736,10 +736,12 @@ def get_map_data(
         pid = TRIP_TO_PATTERN.get(trip_id) if trip_id else None
         shid = PATTERN_TO_SHAPE.get(pid) if pid else None
         seq_sids = PATTERN_STOP_SEQUENCE.get(pid, []) if pid else []
+        orig_idx = None
         orig_ratio = None
         if orig_sid and seq_sids and len(seq_sids) > 1:
             for idx_s, s_item in enumerate(seq_sids):
                 if s_item == orig_sid:
+                    orig_idx = idx_s
                     orig_ratio = idx_s / (len(seq_sids) - 1)
                     break
         results = []
@@ -748,8 +750,9 @@ def get_map_data(
             bus_eta_min = max(1, math.ceil((dst["arrival_ts"] - feed_ts) / 60))
             dst_ratio = None
             if seq_sids and len(seq_sids) > 1:
-                for idx_s, s_item in enumerate(seq_sids):
-                    if s_item == dst["stop_id"]:
+                start_search = (orig_idx + 1) if orig_idx is not None else 0
+                for idx_s in range(start_search, len(seq_sids)):
+                    if seq_sids[idx_s] == dst["stop_id"]:
                         dst_ratio = idx_s / (len(seq_sids) - 1)
                         break
             elev_prof = (

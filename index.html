@@ -4653,7 +4653,7 @@
               : `最寄: ${d.dest_port_name} 空き${d.dest_port_docks}枠`;
             li.append(
               createLine(
-                `バス到着まで ${d.bus_eta_min}分 ／ 自転車なら ${d.bike_total_min}分`,
+                `バスなら ${d.bus_eta_min}分 ／ 自転車なら ${d.bike_total_min}分`,
                 'comparison-times',
               ),
               createLine(
@@ -4677,7 +4677,7 @@
           } else {
             li.append(
               createLine(
-                `バス到着まで ${d.bus_eta_min}分 ／ 自転車: 切り替え不可`,
+                `バスなら ${d.bus_eta_min}分 ／ 自転車: 切り替え不可`,
                 'comparison-times',
               ),
               createLine(
