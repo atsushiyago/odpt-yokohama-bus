@@ -2715,6 +2715,9 @@
       .map-loading-overlay[hidden] {
         display: none;
       }
+      .map-loading-overlay.is-fixed {
+        position: fixed;
+      }
       .map-loading-text {
         min-width: 0;
         display: flex;
@@ -3491,6 +3494,28 @@
       aria-labelledby="tab-analysis"
       hidden
     >
+      <!-- 画面中央の読み込み中案内オーバーレイ（リアルタイム検索と同一デザイン） -->
+      <div
+        id="analysisLoadingOverlay"
+        class="map-loading-overlay is-fixed"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <progress
+          class="map-loading-spinner"
+          aria-label="分析データを読み込み中"
+        ></progress>
+        <div class="map-loading-text">
+          <div id="analysisLoadingTitle" class="map-loading-title">
+            分析データを取得中…
+          </div>
+          <div id="analysisLoadingSub" class="map-loading-sub">
+            蓄積データから遅延傾向・マップ・グラフを集計しています
+          </div>
+        </div>
+      </div>
+
       <div class="analysis-container">
         <p class="mobile-analysis-notice">
           ※詳細グラフや比較表はPCの大画面での閲覧を推奨します
@@ -3500,9 +3525,8 @@
           id="analysisStatusMsg"
           class="analysis-status-msg"
           aria-live="polite"
-        >
-          データ分析を読み込み中...
-        </div>
+          hidden
+        ></div>
 
         <div id="analysisContent" hidden>
           <div class="analysis-segment-bar">
@@ -6189,6 +6213,9 @@
       const tabButtons = [tabRealtimeBtn, tabAnalysisBtn];
 
       const analysisStatusMsg = document.getElementById('analysisStatusMsg');
+      const analysisLoadingOverlay = document.getElementById(
+        'analysisLoadingOverlay',
+      );
       const analysisContent = document.getElementById('analysisContent');
       const analysisEmptySegmentMsg = document.getElementById(
         'analysisEmptySegmentMsg',
@@ -7177,8 +7204,10 @@
 
         analysisLoading = true;
         analysisStatusMsg.classList.remove('is-error');
-        analysisStatusMsg.hidden = false;
-        analysisStatusMsg.textContent = 'データ分析を読み込み中...';
+        analysisStatusMsg.hidden = true;
+        if (analysisLoadingOverlay) {
+          analysisLoadingOverlay.hidden = false;
+        }
         if (!analysisData) {
           analysisContent.hidden = true;
         }
@@ -7198,6 +7227,9 @@
           analysisStatusMsg.textContent = `分析データの取得に失敗しました: ${err.message}`;
         } finally {
           analysisLoading = false;
+          if (analysisLoadingOverlay) {
+            analysisLoadingOverlay.hidden = true;
+          }
         }
       }
 
